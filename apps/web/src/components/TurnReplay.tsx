@@ -86,9 +86,8 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
       
       setIsAnimating(true);
       await animateMove(currentPlayer.playerId, currentMove);
-      setIsAnimating(false);
-      
       setCurrentMoveIndex(prev => prev + 1);
+      setIsAnimating(false);
     };
 
     const timeout = setTimeout(executeNextMove, 500); // Pause between moves
@@ -244,7 +243,7 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
               Executing moves for: <span className="font-semibold text-gray-100">{currentPlayer.playerName}</span>
             </p>
             <p className="text-xs text-gray-400">
-              Move {currentMoveIndex + 1} of {currentPlayer.moves.length}
+              Move {Math.min(currentMoveIndex + 1, currentPlayer.moves.length)} of {currentPlayer.moves.length}
             </p>
           </div>
         )}

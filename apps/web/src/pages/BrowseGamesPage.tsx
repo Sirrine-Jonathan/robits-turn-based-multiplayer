@@ -3,11 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { gamesApi } from '../services/api';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { JoinGameButton } from '../components/JoinGameButton';
+import { useAuth } from '../contexts/AuthContext';
 import { Users, Clock, Search } from 'lucide-react';
 
 export function BrowseGamesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
@@ -15,14 +18,6 @@ export function BrowseGamesPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['public-games', currentPage, pageSize],
     queryFn: () => gamesApi.getPublicGames(currentPage, pageSize),
-  });
-
-  const joinGameMutation = useMutation({
-    mutationFn: (gameId: string) => gamesApi.join(gameId),
-    onSuccess: (_, gameId) => {
-      queryClient.invalidateQueries({ queryKey: ['public-games'] });
-      navigate(`/game/${gameId}`);
-    },
   });
 
   const allGames = data?.data || [];
@@ -35,10 +30,6 @@ export function BrowseGamesPage() {
   
   // Use server pagination info
   const totalPages = pagination.totalPages;
-
-  const handleJoinGame = (gameId: string) => {
-    joinGameMutation.mutate(gameId);
-  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -94,14 +85,7 @@ export function BrowseGamesPage() {
                         <span className="capitalize">{game.mode}</span>
                       </div>
                     </div>
-                    <button
-                      onClick={() => handleJoinGame(game.id)}
-                      disabled={joinGameMutation.isPending}
-                      className="btn-primary flex items-center space-x-2"
-                    >
-                      {joinGameMutation.isPending && <LoadingSpinner size="sm" />}
-                      <span>Join Game</span>
-                    </button>
+                    {user && <JoinGameButton game={game} user={user} />}
                   </div>
                 </div>
               ))}

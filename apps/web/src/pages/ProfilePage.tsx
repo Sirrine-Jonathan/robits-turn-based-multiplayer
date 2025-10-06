@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { gamesApi } from '../services/api';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { JoinGameButton } from '../components/JoinGameButton';
 import { Users, Clock, Trash2, Play } from 'lucide-react';
 
 export function ProfilePage() {
@@ -28,15 +29,6 @@ export function ProfilePage() {
     queryFn: () => gamesApi.getPublicGames(),
   });
 
-  const joinGameMutation = useMutation({
-    mutationFn: (gameId: string) => gamesApi.join(gameId),
-    onSuccess: (_, gameId) => {
-      queryClient.invalidateQueries({ queryKey: ['my-created-games'] });
-      queryClient.invalidateQueries({ queryKey: ['my-active-games'] });
-      navigate(`/game/${gameId}`);
-    },
-  });
-
   const deleteGameMutation = useMutation({
     mutationFn: (gameId: string) => gamesApi.deleteGame(gameId),
     onSuccess: () => {
@@ -50,10 +42,6 @@ export function ProfilePage() {
 
   const handleDeleteGame = (gameId: string, gameName: string) => {
     setDeleteModal({ gameId, gameName });
-  };
-
-  const handleJoinGame = (gameId: string) => {
-    joinGameMutation.mutate(gameId);
   };
 
   const confirmDelete = () => {
@@ -169,17 +157,7 @@ export function ProfilePage() {
                     </div>
                     
                     <div className="flex space-x-2">
-                      {game.status === 'lobby' && !isAlreadyJoined && (
-                        <button
-                          onClick={() => handleJoinGame(game.id)}
-                          disabled={joinGameMutation.isPending}
-                          className="btn-primary flex items-center space-x-2"
-                        >
-                          {joinGameMutation.isPending && <LoadingSpinner size="sm" />}
-                          <Play className="w-4 h-4" />
-                          <span>Join</span>
-                        </button>
-                      )}
+                      {user && <JoinGameButton game={game} user={user} />}
                       {isAlreadyJoined && (
                         <button
                           onClick={() => navigate(`/game/${game.id}`)}
@@ -237,18 +215,8 @@ export function ProfilePage() {
                   <div className="flex space-x-2">
                     {game.status === 'lobby' && (
                       <>
-                        {/* Only show Join button if user is not already in the game */}
-                        {!game.players.some((p: any) => p.userId === user?.id) && (
-                          <button
-                            onClick={() => handleJoinGame(game.id)}
-                            disabled={joinGameMutation.isPending}
-                            className="btn-primary flex items-center space-x-2"
-                          >
-                            {joinGameMutation.isPending && <LoadingSpinner size="sm" />}
-                            <Play className="w-4 h-4" />
-                            <span>Join</span>
-                          </button>
-                        )}
+                        {/* Join button handled by JoinGameButton component */}
+                        {user && <JoinGameButton game={game} user={user} />}
                         <button
                           onClick={() => handleDeleteGame(game.id, game.name)}
                           disabled={deleteGameMutation.isPending}

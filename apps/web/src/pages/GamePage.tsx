@@ -10,6 +10,7 @@ import { CommandPalette } from '../components/CommandPalette';
 import { TurnReplay } from '../components/TurnReplay';
 import { InviteModal } from '../components/InviteModal';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { JoinGameButton } from '../components/JoinGameButton';
 import { Users, Clock, Trophy, Lock, Unlock, UserPlus } from 'lucide-react';
 
 export function GamePage() {
@@ -55,21 +56,6 @@ export function GamePage() {
     onSuccess: () => {
       setMovesLocked(true);
       queryClient.invalidateQueries({ queryKey: ['game', id] });
-    },
-  });
-
-  // Join game mutation
-  const joinGameMutation = useMutation({
-    mutationFn: () => {
-      console.log('🎯 CLIENT: Attempting to join game:', id);
-      return gamesApi.join(id!);
-    },
-    onSuccess: (data) => {
-      console.log('✅ CLIENT: Join game successful:', data);
-      queryClient.invalidateQueries({ queryKey: ['game', id] });
-    },
-    onError: (error) => {
-      console.error('❌ CLIENT: Join game failed:', error);
     },
   });
 
@@ -266,24 +252,7 @@ export function GamePage() {
 
   const currentPlayer = game.players.find(p => p.userId === user?.id);
   const isHost = game.hostId === user?.id;
-  const isInGame = !!currentPlayer; // Only check if user is actually a player, not just host
-  
-  // Check if user has a pending invitation for this game
-  const invitations = invitationsData?.data || [];
-  const hasInvitation = invitations.some((inv: any) => 
-    inv.gameId === id && inv.status === 'pending'
-  );
-  
-  // Join game logic based on visibility and invitations
-  const canJoinGame = !isInGame && 
-                     game.status === 'lobby' && 
-                     game.players.length < (game.config?.maxPlayers || 0) &&
-                     (
-                       isHost || // Host can always join their own game
-                       game.config?.visibility === 'public' ||
-                       game.config?.visibility === 'open_invite' ||
-                       (game.config?.visibility === 'private' && hasInvitation)
-                     );
+  const isInGame = !!currentPlayer;
   
   const canStartGame = isHost && game.status === 'lobby' && game.players.length >= 2;
   const canInvite = game.status === 'lobby' && (
@@ -365,26 +334,7 @@ export function GamePage() {
 
         {/* Game Actions */}
         <div className="flex space-x-3">
-          {canJoinGame && (
-            <button
-              onClick={() => {
-                console.log('🎯 CLIENT: Join button clicked', { 
-                  gameId: id, 
-                  userId: user?.id, 
-                  canJoinGame, 
-                  isInGame, 
-                  currentPlayers: game.players.length,
-                  maxPlayers: game.config?.maxPlayers 
-                });
-                joinGameMutation.mutate();
-              }}
-              disabled={joinGameMutation.isPending}
-              className="btn-primary flex items-center space-x-2"
-            >
-              {joinGameMutation.isPending && <LoadingSpinner size="sm" />}
-              <span>Join Game</span>
-            </button>
-          )}
+          {user && <JoinGameButton game={game} user={user} />}
           
           {canInvite && (
             <button

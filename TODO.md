@@ -11,11 +11,9 @@ The game is already running on http://localhost:5173
 ## Defects to resolve
 - ✅ **Duplicate Key** - Seeing this in server output after running `npm run dev`: COMPLETED
 - ✅ **Join Button** - Join button not showing for users on the game page: COMPLETED - Fixed logic to allow hosts to join their own games and properly handle public/private game visibility
+- ✅ **Wrong Move** - In the replay, the move count is wrong. Might be an index 0 vs 1 problem. The first move is shown as "Executing moves for: <player-name> Move 1 of 7" and the last move it shows "Executing moves for: <player-name> Move 8 of 7", might just be that it updates the index of a loop, uses the index of the loop for display, and then doesn't execute the next iteration of the loop (but it already showed the overflown index in the display): COMPLETED - Fixed by clamping move display with Math.min() and moving index increment to after animation completes to keep display in sync with actual animation
 - ✅ **Lock Error** - Got this when the 2nd player (only two players in this game) locked in their moves (or tried to): COMPLETED - Fixed date deserialization issue in game state that was causing 500 Internal Server Error when calling .getTime() on string dates
-- **Join Game** - Shows even if a player is already joined to the game. Maybe
-create a component just for the Join Game button that takes a game and user
-so that it can determine internally and consistently if it should be shown.
-My understanding may be too simplistic as I believe there are other factors that would influence it being shown or not. Is the game public. Is the game private and the user viewing the button has been invited to join it, etc.
+- ✅ **Join Game** - Shows even if a player is already joined to the game. Maybe create a component just for the Join Game button that takes a game and user so that it can determine internally and consistently if it should be shown: COMPLETED - Created JoinGameButton component that centralizes all join logic and properly handles visibility based on game status, user membership, visibility settings, and invitations
 - **Missing Replay** - Still not seeing the replay on turn execution or refresh
 - **Board Flash** - On the 2nd turn (and any turn after the 1st) when I program a move I see the game board flash (probably from a rerender, which... why is it being rerendered, it shouldn't be displaying programmed moves or anything...). I copied console output
 that showed up after programming one move on turn 2:
