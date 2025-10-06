@@ -1,0 +1,17 @@
+{
+  "name": "@robits/game-engine",
+  "version": "1.0.0",
+  "description": "Game engine for Robits Persistent supporting both real-time and turn-based modes",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@robits/shared": "file:../shared"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

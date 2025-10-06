@@ -1,0 +1,180 @@
+import React, { useState, useEffect } from 'react';
+import { GameBoard } from './GameBoard';
+import { Play, Pause, RotateCcw } from 'lucide-react';
+
+interface TurnReplayProps {
+  executionHistory: any;
+  currentGameState: any;
+  onReplayComplete: () => void;
+}
+
+export function TurnReplay({ executionHistory, currentGameState, onReplayComplete }: TurnReplayProps) {
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+  const [currentMoveIndex, setCurrentMoveIndex] = useState(0);
+  const [hasCompleted, setHasCompleted] = useState(false);
+  
+  // Initialize replay state with starting positions
+  const [replayGameState, setReplayGameState] = useState(() => {
+    if (executionHistory.startingRobotPositions) {
+      // Create initial state with starting robot positions
+      const initialState = JSON.parse(JSON.stringify(currentGameState));
+      executionHistory.startingRobotPositions.forEach((startPos: any) => {
+        const robot = initialState.robots.find((r: any) => r.playerId === startPos.playerId);
+        if (robot) {
+          robot.position = startPos.position;
+          robot.facing = startPos.facing;
+        }
+      });
+      return initialState;
+    }
+    return currentGameState;
+  });
+
+  console.log('🎬 TurnReplay initialized:', {
+    hasExecutionHistory: !!executionHistory,
+    hasPreState: !!executionHistory?.preExecutionState,
+    hasPostState: !!executionHistory?.postExecutionState,
+    hasPlayerMoves: !!executionHistory?.playerMoves,
+    playerMovesCount: executionHistory?.playerMoves?.length || 0
+  });
+
+  if (!executionHistory || !executionHistory.playerMoves) {
+    return <div className="text-gray-400">No replay data available</div>;
+  }
+
+  // Show replay with available player moves data
+  if (!executionHistory.playerMoves || executionHistory.playerMoves.length === 0) {
+    return (
+      <div className="text-center text-gray-400">
+        <p>Turn {executionHistory.turn} completed</p>
+        <p className="text-sm">No player moves to replay</p>
+      </div>
+    );
+  }
+
+  const playerMoves = executionHistory.playerMoves.sort((a: any, b: any) => 
+    new Date(a.lockedAt).getTime() - new Date(b.lockedAt).getTime()
+  );
+
+  useEffect(() => {
+    if (!isPlaying || hasCompleted) return;
+
+    const interval = setInterval(() => {
+      const currentPlayer = playerMoves[currentPlayerIndex];
+      
+      if (!currentPlayer || currentMoveIndex >= currentPlayer.moves.length) {
+        // Move to next player
+        if (currentPlayerIndex >= playerMoves.length - 1) {
+          // All players done - show final state
+          setReplayGameState(currentGameState);
+          setIsPlaying(false);
+          setHasCompleted(true);
+          console.log('🎬 Replay completed');
+          setTimeout(() => onReplayComplete(), 1000);
+          return;
+        }
+        setCurrentPlayerIndex(prev => prev + 1);
+        setCurrentMoveIndex(0);
+        return;
+      }
+
+      // Simulate the current move by creating a new game state
+      const currentMove = currentPlayer.moves[currentMoveIndex];
+      console.log('🎬 Executing move:', currentMove, 'for player:', currentPlayer.playerName);
+      const newGameState = simulateMove(replayGameState, currentPlayer.playerId, currentMove);
+      console.log('🎬 Robot positions after move:', newGameState.robots.map((r: any) => ({ playerId: r.playerId, pos: r.position, facing: r.facing })));
+      setReplayGameState(newGameState);
+      
+      setCurrentMoveIndex(prev => prev + 1);
+    }, 800);
+
+    return () => clearInterval(interval);
+  }, [isPlaying, currentPlayerIndex, currentMoveIndex, playerMoves, onReplayComplete, hasCompleted, replayGameState, currentGameState]);
+
+  // Simple move simulation function
+  const simulateMove = (gameState: any, playerId: string, command: any) => {
+    const newState = JSON.parse(JSON.stringify(gameState)); // Deep clone
+    const robot = newState.robots.find((r: any) => r.playerId === playerId);
+    
+    if (!robot) {
+      console.log('🎬 Robot not found for player:', playerId);
+      return newState;
+    }
+
+    console.log('🎬 Simulating command:', command.type, 'for robot at:', robot.position, 'facing:', robot.facing);
+
+    switch (command.type) {
+      case 'MoveForward':
+      case 'move_forward':
+        // Handle numeric directions: 0=north, 1=east, 2=south, 3=west
+        const directions = [
+          {x: 0, y: -1}, // 0: north
+          {x: 1, y: 0},  // 1: east  
+          {x: 0, y: 1},  // 2: south
+          {x: -1, y: 0}  // 3: west
+        ];
+        const delta = directions[robot.facing];
+        if (delta) {
+          const newX = robot.position.x + delta.x;
+          const newY = robot.position.y + delta.y;
+          // Basic boundary check
+          if (newX >= 0 && newX < newState.board.width && newY >= 0 && newY < newState.board.height) {
+            robot.position.x = newX;
+            robot.position.y = newY;
+            console.log('🎬 Moved robot to:', robot.position);
+          } else {
+            console.log('🎬 Move blocked by boundary');
+          }
+        }
+        break;
+      case 'TurnLeft':
+      case 'turn_left':
+        // Rotate left: 0->3, 1->0, 2->1, 3->2
+        robot.facing = (robot.facing + 3) % 4;
+        console.log('🎬 Turned left, now facing:', robot.facing);
+        break;
+      case 'TurnRight':
+      case 'turn_right':
+        // Rotate right: 0->1, 1->2, 2->3, 3->0
+        robot.facing = (robot.facing + 1) % 4;
+        console.log('🎬 Turned right, now facing:', robot.facing);
+        break;
+      default:
+        console.log('🎬 Unknown command type:', command.type);
+    }
+    
+    return newState;
+  };
+
+  const currentPlayer = playerMoves[currentPlayerIndex];
+
+  return (
+    <div className="space-y-4">
+      <div className="text-center">
+        <h3 className="text-lg font-semibold text-gray-100 mb-2">
+          Turn {executionHistory.turn} Replay
+        </h3>
+        
+        {currentPlayer && (
+          <div className="mb-4 p-3 bg-gray-800 rounded-lg">
+            <p className="text-sm text-gray-300">
+              Executing moves for: <span className="font-semibold text-gray-100">{currentPlayer.playerName}</span>
+            </p>
+            <p className="text-xs text-gray-400">
+              Move {currentMoveIndex + 1} of {currentPlayer.moves.length}
+            </p>
+          </div>
+        )}
+
+        <div className="flex justify-center">
+          {replayGameState ? (
+            <GameBoard gameState={replayGameState} />
+          ) : (
+            <div className="text-gray-400">Loading replay...</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
