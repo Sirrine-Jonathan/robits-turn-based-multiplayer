@@ -13,6 +13,7 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [currentMoveIndex, setCurrentMoveIndex] = useState(0);
   const [hasCompleted, setHasCompleted] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
   
   // Initialize replay state with starting positions
   const [replayGameState, setReplayGameState] = useState(() => {
@@ -58,9 +59,9 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
   );
 
   useEffect(() => {
-    if (!isPlaying || hasCompleted) return;
+    if (!isPlaying || hasCompleted || isAnimating) return;
 
-    const interval = setInterval(() => {
+    const executeNextMove = async () => {
       const currentPlayer = playerMoves[currentPlayerIndex];
       
       if (!currentPlayer || currentMoveIndex >= currentPlayer.moves.length) {
@@ -79,18 +80,99 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
         return;
       }
 
-      // Simulate the current move by creating a new game state
+      // Animate the current move
       const currentMove = currentPlayer.moves[currentMoveIndex];
       console.log('🎬 Executing move:', currentMove, 'for player:', currentPlayer.playerName);
-      const newGameState = simulateMove(replayGameState, currentPlayer.playerId, currentMove);
-      console.log('🎬 Robot positions after move:', newGameState.robots.map((r: any) => ({ playerId: r.playerId, pos: r.position, facing: r.facing })));
-      setReplayGameState(newGameState);
+      
+      setIsAnimating(true);
+      await animateMove(currentPlayer.playerId, currentMove);
+      setIsAnimating(false);
       
       setCurrentMoveIndex(prev => prev + 1);
-    }, 800);
+    };
 
-    return () => clearInterval(interval);
-  }, [isPlaying, currentPlayerIndex, currentMoveIndex, playerMoves, onReplayComplete, hasCompleted, replayGameState, currentGameState]);
+    const timeout = setTimeout(executeNextMove, 500); // Pause between moves
+    return () => clearTimeout(timeout);
+  }, [isPlaying, currentPlayerIndex, currentMoveIndex, playerMoves, onReplayComplete, hasCompleted, isAnimating, replayGameState, currentGameState]);
+
+  // Animate a single move with smooth transitions
+  const animateMove = async (playerId: string, command: any) => {
+    const robot = replayGameState.robots.find((r: any) => r.playerId === playerId);
+    if (!robot) return;
+
+    if (command.type === 'move_forward' || command.type === 'MoveForward') {
+      // Animate movement with intermediate frames
+      const startPos = { ...robot.position };
+      const directions = [
+        {x: 0, y: -1}, // 0: north
+        {x: 1, y: 0},  // 1: east  
+        {x: 0, y: 1},  // 2: south
+        {x: -1, y: 0}  // 3: west
+      ];
+      const delta = directions[robot.facing];
+      const endPos = {
+        x: startPos.x + delta.x,
+        y: startPos.y + delta.y
+      };
+
+      // Check boundaries
+      if (endPos.x < 0 || endPos.x >= replayGameState.board.width || 
+          endPos.y < 0 || endPos.y >= replayGameState.board.height) {
+        return; // Don't animate invalid moves
+      }
+
+      // Animate in 5 steps over 400ms
+      for (let step = 1; step <= 5; step++) {
+        await new Promise(resolve => setTimeout(resolve, 80));
+        const progress = step / 5;
+        const newState = JSON.parse(JSON.stringify(replayGameState));
+        const animRobot = newState.robots.find((r: any) => r.playerId === playerId);
+        if (animRobot) {
+          animRobot.position.x = startPos.x + (delta.x * progress);
+          animRobot.position.y = startPos.y + (delta.y * progress);
+          setReplayGameState(newState);
+        }
+      }
+    } else {
+      // Animate smooth 90-degree rotation with fractional steps
+      const startFacing = robot.facing;
+      let endFacing;
+      
+      if (command.type === 'turn_left' || command.type === 'TurnLeft') {
+        endFacing = (startFacing + 3) % 4;
+      } else if (command.type === 'turn_right' || command.type === 'TurnRight') {
+        endFacing = (startFacing + 1) % 4;
+      } else {
+        return;
+      }
+
+      // Calculate rotation direction (handle wrapping around 0/3)
+      let rotationDelta;
+      if (command.type.includes('left')) {
+        rotationDelta = startFacing === 0 ? -1 : -1; // Always -1 for left
+      } else {
+        rotationDelta = startFacing === 3 ? -3 : 1; // Handle 3->0 wrap for right
+      }
+
+      // Animate rotation in 8 steps over 320ms
+      for (let step = 1; step <= 8; step++) {
+        await new Promise(resolve => setTimeout(resolve, 40));
+        const progress = step / 8;
+        const newState = JSON.parse(JSON.stringify(replayGameState));
+        const animRobot = newState.robots.find((r: any) => r.playerId === playerId);
+        if (animRobot) {
+          if (step === 8) {
+            animRobot.facing = endFacing; // Final step uses exact end facing
+          } else {
+            animRobot.facing = startFacing + (rotationDelta * progress);
+          }
+          setReplayGameState(newState);
+        }
+      }
+      
+      await new Promise(resolve => setTimeout(resolve, 200)); // Pause after rotation
+    }
+  };
 
   // Simple move simulation function
   const simulateMove = (gameState: any, playerId: string, command: any) => {

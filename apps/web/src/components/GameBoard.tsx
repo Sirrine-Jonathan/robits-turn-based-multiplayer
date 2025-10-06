@@ -130,26 +130,14 @@ export function GameBoard({ gameState, className = '' }: GameBoardProps) {
       ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
       ctx.fill();
       
-      // Robot direction indicator
+      // Robot direction indicator - support fractional facing for smooth rotation
       ctx.fillStyle = '#FFFFFF';
       const directionOffset = cellSize * 0.2;
-      let indicatorX = centerX;
-      let indicatorY = centerY;
       
-      switch (robot.facing) {
-        case Direction.North:
-          indicatorY -= directionOffset;
-          break;
-        case Direction.East:
-          indicatorX += directionOffset;
-          break;
-        case Direction.South:
-          indicatorY += directionOffset;
-          break;
-        case Direction.West:
-          indicatorX -= directionOffset;
-          break;
-      }
+      // Convert facing to radians (0=north=-90°, 1=east=0°, 2=south=90°, 3=west=180°)
+      const angleRadians = (robot.facing - 1) * Math.PI / 2;
+      const indicatorX = centerX + Math.cos(angleRadians) * directionOffset;
+      const indicatorY = centerY + Math.sin(angleRadians) * directionOffset;
       
       ctx.beginPath();
       ctx.arc(indicatorX, indicatorY, radius * 0.3, 0, 2 * Math.PI);
