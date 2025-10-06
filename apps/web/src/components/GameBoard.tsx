@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, memo } from 'react';
 import { GameState, Position, Direction, COLORS } from '../types';
 
 interface GameBoardProps {
@@ -6,7 +6,7 @@ interface GameBoardProps {
   className?: string;
 }
 
-export function GameBoard({ gameState, className = '' }: GameBoardProps) {
+export const GameBoard = memo(function GameBoard({ gameState, className = '' }: GameBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -35,7 +35,33 @@ export function GameBoard({ gameState, className = '' }: GameBoardProps) {
         position: r.position,
         facing: r.facing 
       })) || []
-    });
+    }, (prevProps, nextProps) => {
+  // Only re-render if board or robot positions actually changed
+  const prevState = prevProps.gameState;
+  const nextState = nextProps.gameState;
+  
+  if (!prevState || !nextState) return false;
+  
+  // Compare board structure
+  if (prevState.board !== nextState.board) return false;
+  
+  // Compare robot positions and facing
+  if (prevState.robots?.length !== nextState.robots?.length) return false;
+  
+  for (let i = 0; i < (prevState.robots?.length || 0); i++) {
+    const prevRobot = prevState.robots[i];
+    const nextRobot = nextState.robots[i];
+    
+    if (prevRobot.position.x !== nextRobot.position.x ||
+        prevRobot.position.y !== nextRobot.position.y ||
+        prevRobot.facing !== nextRobot.facing ||
+        prevRobot.coinsCollected !== nextRobot.coinsCollected) {
+      return false;
+    }
+  }
+  
+  return true; // No relevant changes, skip re-render
+});
     
     const cellSize = 20;
     const boardWidth = board.width * cellSize;
@@ -167,4 +193,4 @@ export function GameBoard({ gameState, className = '' }: GameBoardProps) {
       />
     </div>
   );
-}
+});

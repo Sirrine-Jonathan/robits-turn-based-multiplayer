@@ -316,6 +316,14 @@ export function GamePage() {
                     style={{ backgroundColor: playerColor }}
                   />
                   <span>{player.name}</span>
+                  {robot && robot.coinsCollected > 0 && (
+                    <div className="flex items-center space-x-1">
+                      <div className="w-3 h-3 bg-yellow-400 rounded-full flex items-center justify-center">
+                        <span className="text-xs text-gray-800 font-bold">$</span>
+                      </div>
+                      <span className="text-xs font-medium">{robot.coinsCollected}</span>
+                    </div>
+                  )}
                   <div className="flex items-center space-x-1">
                     {player.isConnected && (
                       <div className="w-2 h-2 bg-green-500 rounded-full" title="Online" />

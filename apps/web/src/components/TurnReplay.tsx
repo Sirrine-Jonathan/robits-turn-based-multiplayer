@@ -20,13 +20,23 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
     if (executionHistory.startingRobotPositions) {
       // Create initial state with starting robot positions
       const initialState = JSON.parse(JSON.stringify(currentGameState));
+      
+      // Restore robot positions to start of turn
       executionHistory.startingRobotPositions.forEach((startPos: any) => {
         const robot = initialState.robots.find((r: any) => r.playerId === startPos.playerId);
         if (robot) {
           robot.position = startPos.position;
           robot.facing = startPos.facing;
+          robot.coinsCollected = startPos.coinsCollected || 0; // Reset coin count to start of turn
         }
       });
+      
+      // If there's pre-execution state with board data, use that for coins
+      if (executionHistory.preExecutionState && executionHistory.preExecutionState.board) {
+        initialState.board = JSON.parse(JSON.stringify(executionHistory.preExecutionState.board));
+        console.log('🪙 Restored pre-execution board state with coins:', initialState.board.coins?.length || 0);
+      }
+      
       return initialState;
     }
     return currentGameState;
@@ -114,10 +124,20 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
         y: startPos.y + delta.y
       };
 
-      // Check boundaries
+      // Check boundaries and walls
       if (endPos.x < 0 || endPos.x >= replayGameState.board.width || 
           endPos.y < 0 || endPos.y >= replayGameState.board.height) {
         return; // Don't animate invalid moves
+      }
+      
+      // Check for wall collision
+      const hasWall = replayGameState.board.walls.some((wall: any) => 
+        wall.x === endPos.x && wall.y === endPos.y
+      );
+      
+      if (hasWall) {
+        console.log('🧱 Move blocked by wall at:', endPos);
+        return; // Don't animate moves into walls
       }
 
       // Animate in 5 steps over 400ms
@@ -129,6 +149,29 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
         if (animRobot) {
           animRobot.position.x = startPos.x + (delta.x * progress);
           animRobot.position.y = startPos.y + (delta.y * progress);
+          
+          // On final step, check for coin collection
+          if (step === 5) {
+            const finalX = Math.round(animRobot.position.x);
+            const finalY = Math.round(animRobot.position.y);
+            
+            // Check if there's a coin at the final position
+            const coinIndex = newState.board.coins.findIndex((coin: any) => 
+              coin.x === finalX && coin.y === finalY
+            );
+            
+            if (coinIndex !== -1) {
+              // Remove coin and increment robot's coin count
+              newState.board.coins.splice(coinIndex, 1);
+              animRobot.coinsCollected = (animRobot.coinsCollected || 0) + 1;
+              console.log('🪙 Coin collected at:', { x: finalX, y: finalY });
+            }
+            
+            // Ensure final position is exact integers
+            animRobot.position.x = finalX;
+            animRobot.position.y = finalY;
+          }
+          
           setReplayGameState(newState);
         }
       }

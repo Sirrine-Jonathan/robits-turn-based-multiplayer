@@ -105,28 +105,70 @@ export class GameEngine {
 
   private static generateCoins(size: number, config: GameConfig, playerCount: number, walls: Position[]): Position[] {
     const coins: Position[] = [];
-    const coinCount = GameUtils.calculateBoardElements(size, Math.max(playerCount, 2), config.coinDensity);
-    const victoryZoneBuffer = 2; // Keep coins away from victory zone
-    const centerBuffer = Math.floor(size * 0.15); // 15% buffer around center
+    // Generate many more coins: aim for roughly 1 coin per 15-20 tiles
+    const coinCount = Math.max(
+      Math.floor((size * size) / 16), // 1 coin per ~16 tiles
+      20 // Minimum 20 coins
+    );
+    const victoryZoneBuffer = 2;
+    const centerBuffer = Math.floor(size * 0.15);
     
-    while (coins.length < coinCount) {
+    console.log(`🪙 Generating ${coinCount} coins for ${size}x${size} board`);
+    
+    // Helper function to check if position is valid for coin placement
+    const isValidCoinPosition = (pos: Position): boolean => {
+      const center = Math.floor(size / 2);
+      const distanceFromCenter = Math.abs(pos.x - center) + Math.abs(pos.y - center);
+      
+      // Check basic constraints
+      if (distanceFromCenter <= centerBuffer ||
+          this.isInVictoryZone(pos, size) ||
+          walls.some(w => PositionUtils.equals(w, pos))) {
+        return false;
+      }
+      
+      // Check no adjacent coins (Manhattan distance = 1)
+      if (coins.some(c => PositionUtils.distance(c, pos) === 1)) {
+        return false;
+      }
+      
+      return true;
+    };
+    
+    // Helper function to check if a position has a coin within 5 tiles
+    const hasNearbyCoins = (pos: Position): boolean => {
+      return coins.some(c => PositionUtils.distance(c, pos) <= 5);
+    };
+    
+    // Place first coin randomly
+    let attempts = 0;
+    while (coins.length === 0 && attempts < 1000) {
       const pos: Position = {
         x: Math.floor(Math.random() * (size - 2 * victoryZoneBuffer)) + victoryZoneBuffer,
         y: Math.floor(Math.random() * (size - 2 * victoryZoneBuffer)) + victoryZoneBuffer
       };
       
-      const center = Math.floor(size / 2);
-      const distanceFromCenter = Math.abs(pos.x - center) + Math.abs(pos.y - center);
-      
-      // Don't place coins in victory zone, on walls, or too close to center
-      if (distanceFromCenter > centerBuffer &&
-          !this.isInVictoryZone(pos, size) &&
-          !walls.some(w => PositionUtils.equals(w, pos)) &&
-          !coins.some(c => PositionUtils.equals(c, pos))) {
+      if (isValidCoinPosition(pos)) {
         coins.push(pos);
       }
+      attempts++;
     }
     
+    // Place remaining coins ensuring each is within 5 tiles of another
+    attempts = 0;
+    while (coins.length < coinCount && attempts < 10000) {
+      const pos: Position = {
+        x: Math.floor(Math.random() * (size - 2 * victoryZoneBuffer)) + victoryZoneBuffer,
+        y: Math.floor(Math.random() * (size - 2 * victoryZoneBuffer)) + victoryZoneBuffer
+      };
+      
+      if (isValidCoinPosition(pos) && hasNearbyCoins(pos)) {
+        coins.push(pos);
+      }
+      attempts++;
+    }
+    
+    console.log(`🪙 Successfully placed ${coins.length} coins`);
     return coins;
   }
 
