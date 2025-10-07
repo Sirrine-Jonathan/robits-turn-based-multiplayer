@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { prisma } from '@robits/database';
+import { prisma } from '../database';
 
 export interface AuthRequest extends Request {
   user?: {

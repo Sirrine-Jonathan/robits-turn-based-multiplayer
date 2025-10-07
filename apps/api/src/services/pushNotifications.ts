@@ -1,5 +1,5 @@
 import webpush from 'web-push';
-import { prisma } from '@robits/database';
+import { prisma } from '../database';
 
 let isConfigured = false;
 

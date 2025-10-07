@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { query, body, validationResult } from 'express-validator';
-import { prisma } from '@robits/database';
+import { prisma } from '../database';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 
 const router = Router();

@@ -1,5 +1,5 @@
 import { Router, Response, NextFunction } from 'express';
-import { prisma } from '@robits/database';
+import { prisma } from '../database';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 
 const router = Router();

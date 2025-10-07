@@ -1,4 +1,4 @@
-import { prisma } from '@robits/database';
+import { prisma } from '../database';
 import { sendPushNotification, NotificationTemplates } from './pushNotifications';
 
 // Check for games with approaching turn deadlines and send reminders

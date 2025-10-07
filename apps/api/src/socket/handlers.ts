@@ -1,7 +1,7 @@
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
-import { prisma } from '@robits/database';
-import { GameEngine } from '@robits/game-engine';
+import { prisma } from '../database';
+import { GameEngine } from '../game-engine';
 import { sendPushNotification, NotificationTemplates } from '../services/pushNotifications';
 
 interface AuthenticatedSocket extends Socket {

@@ -3,8 +3,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { body, validationResult } from 'express-validator';
-import { prisma } from '@robits/database';
-import { ValidationUtils } from '@robits/shared';
+import { prisma } from '../database';
+import { ValidationUtils } from '../shared';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { sendPasswordResetEmail } from '../services/emailService';
 

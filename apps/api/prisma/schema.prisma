@@ -1,0 +1,211 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  username    String   @unique
+  displayName String
+  avatarUrl   String?
+  bio         String?
+  isPrivate   Boolean  @default(false)
+  passwordHash String?
+  passwordResetToken String?
+  passwordResetExpires DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // OAuth providers
+  oauthProviders UserOAuth[]
+
+  // Relationships
+  hostedGames     Game[]           @relation("GameHost")
+  gameParticipations GamePlayer[]
+  sentFriendRequests Friendship[] @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[] @relation("FriendshipAddressee")
+  sentGameInvites GameInvitation[] @relation("SentInvitations")
+  receivedGameInvites GameInvitation[] @relation("ReceivedInvitations")
+  stats           UserStats?
+  gameHistory     GameHistory[]
+  notifications   Notification[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("users")
+}
+
+model UserOAuth {
+  id         String @id @default(cuid())
+  userId     String
+  provider   String // 'google', 'discord', 'facebook'
+  providerId String
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@map("user_oauth")
+}
+
+model UserStats {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  gamesPlayed           Int      @default(0)
+  gamesWon              Int      @default(0)
+  gamesLost             Int      @default(0)
+  gamesTied             Int      @default(0)
+  totalMoves            Int      @default(0)
+  coinsCollected        Int      @default(0)
+  averageGameDuration   Int      @default(0) // in minutes
+  favoriteGameMode      String   @default("turnbased")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_stats")
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  requesterId String
+  addresseeId String
+  status      String   @default("pending") // 'pending', 'accepted', 'blocked'
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@map("friendships")
+}
+
+model Game {
+  id          String   @id @default(cuid())
+  hostId      String
+  name        String
+  mode        String   @default("turnbased") // 'realtime', 'turnbased'
+  status      String   @default("lobby") // 'lobby', 'programming', 'execution', 'ended'
+  visibility  String   @default("private") // 'private', 'public', 'open_invite'
+  
+  // Game configuration
+  boardSize      Int @default(35)
+  wallDensity    Int @default(2)
+  coinDensity    Int @default(2)
+  turnTimeLimit  Int @default(24) // hours
+  maxPlayers     Int @default(10)
+  
+  // Game state
+  turn           Int      @default(1)
+  currentState   Json?    // Current game state as JSON
+  executionOrder String[] @default([])
+  winnerId       String?
+  turnDeadline   DateTime?
+  
+  createdAt DateTime @default(now())
+  startedAt DateTime?
+  endedAt   DateTime?
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  host        User           @relation("GameHost", fields: [hostId], references: [id])
+  players     GamePlayer[]
+  invitations GameInvitation[]
+  history     GameHistory[]
+
+  @@map("games")
+}
+
+model GamePlayer {
+  id         String   @id @default(cuid())
+  gameId     String
+  userId     String
+  playerId   String   // Internal game player ID
+  joinedAt   DateTime @default(now())
+  leftAt     DateTime?
+  
+  // Player state
+  isReady      Boolean @default(false)
+  isConnected  Boolean @default(true)
+  movesLocked  Boolean @default(false)
+  lockedAt     DateTime?
+  currentProgram Json[] @default([]) // Array of commands
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, userId])
+  @@map("game_players")
+}
+
+model GameInvitation {
+  id        String   @id @default(cuid())
+  gameId    String
+  inviterId String
+  inviteeId String
+  status    String   @default("pending") // 'pending', 'accepted', 'rejected'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  game     Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  inviter  User @relation("SentInvitations", fields: [inviterId], references: [id], onDelete: Cascade)
+  invitee  User @relation("ReceivedInvitations", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, inviteeId])
+  @@map("game_invitations")
+}
+
+model GameHistory {
+  id            String   @id @default(cuid())
+  gameId        String
+  userId        String
+  turn          Int
+  playerId      String
+  moves         Json[]   // Array of commands
+  executionData Json?    // Results of move execution
+  createdAt     DateTime @default(now())
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("game_history")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // 'friend_request', 'game_invite', etc.
+  title     String
+  message   String
+  data      Json?    // Additional notification data
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpoint])
+  @@map("push_subscriptions")
+}

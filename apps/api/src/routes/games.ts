@@ -1,8 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { body, query, validationResult } from 'express-validator';
-import { prisma } from '@robits/database';
-import { GameEngine } from '@robits/game-engine';
-import { GameMode, GameVisibility, GameUtils } from '@robits/shared';
+import { prisma } from '../database';
+import { GameEngine } from '../game-engine';
+import { GameMode, GameVisibility, GameUtils } from '../shared';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { sendPushNotification, NotificationTemplates } from '../services/pushNotifications';
 
