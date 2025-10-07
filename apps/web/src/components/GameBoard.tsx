@@ -273,7 +273,7 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
         
         // Draw laser line to paired barrier
         const pairedIndex = index % 2 === 0 ? index + 1 : index - 1;
-        const pairedBarrier = board.laserBarriers[pairedIndex];
+        const pairedBarrier = board.laserBarriers?.[pairedIndex];
         
         if (pairedBarrier && pairedBarrier.activeTurns.includes(state.turn)) {
           ctx.strokeStyle = '#FF0000';

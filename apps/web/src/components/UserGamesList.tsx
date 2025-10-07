@@ -63,7 +63,7 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
   
   // Add all games with proper categorization - games can appear in multiple categories
   if (activeGamesData?.data) {
-    console.log('🎮 All games data:', activeGamesData.data.map(g => ({ name: g.name, status: g.status, hostId: g.hostId, userId: user?.id })));
+    console.log('🎮 All games data:', activeGamesData.data.map((g: any) => ({ name: g.name, status: g.status, hostId: g.hostId, userId: user?.id })));
     
     activeGamesData.data.forEach((game: GameState) => {
       const userId = user?.id;
