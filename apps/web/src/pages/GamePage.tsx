@@ -143,7 +143,7 @@ export function GamePage() {
       // Auto-start replay if there's execution history and we're not already replaying
       const hasExecutionHistory = game.executionHistory && game.executionHistory.length > 0;
       if (hasExecutionHistory && !isReplayingTurn) {
-        const lastExecution = game.executionHistory[game.executionHistory.length - 1];
+        const lastExecution = game.executionHistory![game.executionHistory!.length - 1];
         // Only replay if this is a new turn we haven't replayed yet
         if (lastExecution.turn !== lastReplayedTurn) {
           console.log('🎬 Auto-starting turn replay for turn:', lastExecution.turn);

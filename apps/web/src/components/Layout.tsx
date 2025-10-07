@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { NotificationCenter } from './NotificationCenter';
+import { InstallButton } from './InstallButton';
 import { 
   Home, 
   Users, 
@@ -69,6 +70,9 @@ export function Layout({ children }: LayoutProps) {
 
             {/* User menu */}
             <div className="flex items-center space-x-4">
+              {/* Install button */}
+              <InstallButton />
+              
               {/* Notifications */}
               <NotificationCenter />
               

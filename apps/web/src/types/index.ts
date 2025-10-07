@@ -127,6 +127,7 @@ export interface RegisterRequest {
   username: string;
   displayName: string;
   password: string;
+  confirmPassword?: string;
 }
 
 export interface ApiResponse<T = any> {
@@ -134,6 +135,11 @@ export interface ApiResponse<T = any> {
   data?: T;
   error?: string;
   message?: string;
+  pagination?: {
+    totalPages: number;
+    currentPage: number;
+    totalItems: number;
+  };
 }
 
 export interface AuthResponse extends ApiResponse<AuthUser> {

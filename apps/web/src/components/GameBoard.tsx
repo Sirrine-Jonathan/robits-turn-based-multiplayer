@@ -35,7 +35,7 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
         position: r.position,
         facing: r.facing 
       })) || []
-    }, (prevProps, nextProps) => {
+    }, (prevProps: GameBoardProps, nextProps: GameBoardProps) => {
   // Only re-render if board or robot positions actually changed
   const prevState = prevProps.gameState;
   const nextState = nextProps.gameState;
