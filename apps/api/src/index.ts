@@ -64,8 +64,16 @@ app.use('/api/notifications', notificationRoutes);
 
 // Serve static files in production
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, 'public'), {
+  const publicPath = path.join(__dirname, 'public');
+  console.log('📁 Static files path:', publicPath);
+  console.log('📁 Directory exists:', require('fs').existsSync(publicPath));
+  if (require('fs').existsSync(publicPath)) {
+    console.log('📁 Contents:', require('fs').readdirSync(publicPath));
+  }
+  
+  app.use(express.static(publicPath, {
     setHeaders: (res, path) => {
+      console.log('📄 Serving static file:', path);
       if (path.endsWith('.js')) {
         res.setHeader('Content-Type', 'application/javascript');
       }
