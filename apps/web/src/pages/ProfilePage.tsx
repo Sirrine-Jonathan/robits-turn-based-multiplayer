@@ -77,7 +77,7 @@ export function ProfilePage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between mb-6 space-y-4 sm:space-y-0">
           <div className="flex flex-col sm:flex-row items-center sm:items-center space-y-4 sm:space-y-0 sm:space-x-4 text-center sm:text-left">
             <Avatar displayName={profile.displayName} size="lg" />
-            <div>
+            <div className="flex flex-col items-center">
               <div className="flex items-center space-x-2">
                 <h1 className="text-2xl font-bold text-gray-100">{profile.displayName}</h1>
                 {profile.isPrivate && (
