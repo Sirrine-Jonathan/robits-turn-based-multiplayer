@@ -187,6 +187,26 @@ router.post('/login', [
   }
 });
 
+// TEMPORARY: Fix password for specific user
+router.post('/temp-fix-password', async (req: Request, res: Response) => {
+  try {
+    const { email, newPassword } = req.body;
+    if (email !== 'enirrisky@gmail.com') {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
+    
+    const newHash = await bcrypt.hash(newPassword, 12);
+    await prisma.user.update({
+      where: { email },
+      data: { passwordHash: newHash }
+    });
+    
+    res.json({ success: true, message: 'Password updated' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update password' });
+  }
+});
+
 // Get current user profile
 router.get('/profile', authenticateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
