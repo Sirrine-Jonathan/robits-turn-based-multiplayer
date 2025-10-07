@@ -11,6 +11,7 @@ import { TurnReplay } from '../components/TurnReplay';
 import { InviteModal } from '../components/InviteModal';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { JoinGameButton } from '../components/JoinGameButton';
+import { PreGameAnimation } from '../components/PreGameAnimation';
 import { Users, Clock, Trophy, Lock, Unlock, UserPlus } from 'lucide-react';
 
 export function GamePage() {
@@ -301,11 +302,16 @@ export function GamePage() {
             {game.players.map((player, index) => {
               const robot = game.robots?.find(r => r.playerId === player.id);
               const playerColor = `var(--player-${index + 1})`;
+              const isCurrentUser = player.userId === user?.id;
               
               return (
                 <div
                   key={player.id}
-                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center space-x-2 ${
+                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center space-x-2 border-2 ${
+                    isCurrentUser 
+                      ? 'border-yellow-400' 
+                      : 'border-transparent'
+                  } ${
                     player.movesLocked 
                       ? 'bg-green-100 text-green-800' 
                       : 'bg-gray-100 text-gray-800'
@@ -387,6 +393,13 @@ export function GamePage() {
                 currentGameState={game}
                 onReplayComplete={() => setIsReplayingTurn(false)}
               />
+            ) : game.status === 'lobby' ? (
+              <>
+                <h2 className="text-lg font-semibold text-gray-100 mb-4">Game Board</h2>
+                <div className="flex justify-center">
+                  <PreGameAnimation />
+                </div>
+              </>
             ) : (
               <>
                 <h2 className="text-lg font-semibold text-gray-100 mb-4">Game Board</h2>

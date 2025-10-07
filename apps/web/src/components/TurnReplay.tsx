@@ -140,6 +140,16 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
         return; // Don't animate moves into walls
       }
 
+      // Check for robot collision
+      const hasRobotCollision = replayGameState.robots.some((r: any) => 
+        r.playerId !== playerId && r.position.x === endPos.x && r.position.y === endPos.y
+      );
+      
+      if (hasRobotCollision) {
+        console.log('🤖 Move blocked by robot collision at:', endPos);
+        return; // Don't animate moves into occupied tiles
+      }
+
       // Animate in 5 steps over 400ms
       for (let step = 1; step <= 5; step++) {
         await new Promise(resolve => setTimeout(resolve, 80));

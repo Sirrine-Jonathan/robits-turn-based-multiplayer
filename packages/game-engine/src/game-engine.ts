@@ -251,52 +251,51 @@ export class GameEngine {
     const size = this.state.board.width;
     const edgeBuffer = 1;
     
-    // Create positions around the perimeter, spread out evenly
-    const positions: Position[] = [];
+    // Generate all possible perimeter positions
+    const perimeterPositions: Position[] = [];
     
-    // For 2 players: opposite corners
-    // For 3-4 players: spread around edges
-    // For more players: distribute evenly around perimeter
-    
-    if (this.state.config.maxPlayers === 2) {
-      positions.push(
-        { x: edgeBuffer, y: edgeBuffer }, // Top-left
-        { x: size - 1 - edgeBuffer, y: size - 1 - edgeBuffer } // Bottom-right
-      );
-    } else if (this.state.config.maxPlayers <= 4) {
-      positions.push(
-        { x: edgeBuffer, y: edgeBuffer }, // Top-left
-        { x: size - 1 - edgeBuffer, y: edgeBuffer }, // Top-right
-        { x: size - 1 - edgeBuffer, y: size - 1 - edgeBuffer }, // Bottom-right
-        { x: edgeBuffer, y: size - 1 - edgeBuffer } // Bottom-left
-      );
-    } else {
-      // For more players, distribute around perimeter
-      const totalPositions = this.state.config.maxPlayers;
-      const perimeter = (size - 2 * edgeBuffer) * 4;
-      
-      for (let i = 0; i < totalPositions; i++) {
-        const progress = i / totalPositions;
-        const perimeterPos = Math.floor(progress * perimeter);
-        const sideLength = size - 2 * edgeBuffer;
-        
-        if (perimeterPos < sideLength) {
-          // Top edge
-          positions.push({ x: edgeBuffer + perimeterPos, y: edgeBuffer });
-        } else if (perimeterPos < sideLength * 2) {
-          // Right edge
-          positions.push({ x: size - 1 - edgeBuffer, y: edgeBuffer + (perimeterPos - sideLength) });
-        } else if (perimeterPos < sideLength * 3) {
-          // Bottom edge
-          positions.push({ x: size - 1 - edgeBuffer - (perimeterPos - sideLength * 2), y: size - 1 - edgeBuffer });
-        } else {
-          // Left edge
-          positions.push({ x: edgeBuffer, y: size - 1 - edgeBuffer - (perimeterPos - sideLength * 3) });
-        }
-      }
+    // Top edge (excluding corners to avoid clustering)
+    for (let x = edgeBuffer + 1; x < size - 1 - edgeBuffer; x++) {
+      perimeterPositions.push({ x, y: edgeBuffer });
     }
     
-    return positions[playerIndex % positions.length];
+    // Right edge (excluding corners)
+    for (let y = edgeBuffer + 1; y < size - 1 - edgeBuffer; y++) {
+      perimeterPositions.push({ x: size - 1 - edgeBuffer, y });
+    }
+    
+    // Bottom edge (excluding corners)
+    for (let x = size - 2 - edgeBuffer; x > edgeBuffer; x--) {
+      perimeterPositions.push({ x, y: size - 1 - edgeBuffer });
+    }
+    
+    // Left edge (excluding corners)
+    for (let y = size - 2 - edgeBuffer; y > edgeBuffer; y--) {
+      perimeterPositions.push({ x: edgeBuffer, y });
+    }
+    
+    // Add corners as fallback positions
+    perimeterPositions.push(
+      { x: edgeBuffer, y: edgeBuffer }, // Top-left
+      { x: size - 1 - edgeBuffer, y: edgeBuffer }, // Top-right
+      { x: size - 1 - edgeBuffer, y: size - 1 - edgeBuffer }, // Bottom-right
+      { x: edgeBuffer, y: size - 1 - edgeBuffer } // Bottom-left
+    );
+    
+    // Filter out positions already occupied by other robots
+    const occupiedPositions = this.state.robots.map(r => r.position);
+    const availablePositions = perimeterPositions.filter(pos => 
+      !occupiedPositions.some(occupied => 
+        occupied.x === pos.x && occupied.y === pos.y
+      )
+    );
+    
+    // If no available positions (shouldn't happen), use any perimeter position
+    const positionsToChooseFrom = availablePositions.length > 0 ? availablePositions : perimeterPositions;
+    
+    // Select a random position from available positions
+    const randomIndex = Math.floor(Math.random() * positionsToChooseFrom.length);
+    return positionsToChooseFrom[randomIndex];
   }
 
   private getFacingDirection(position: Position): Direction {
