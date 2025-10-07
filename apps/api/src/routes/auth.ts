@@ -135,6 +135,11 @@ router.post('/login', [
 
     console.log('👤 User lookup:', { email, found: !!user, hasPasswordHash: !!user?.passwordHash });
 
+    // Temporary debugging for specific email
+    if (email === 'enirrisky@gmail.com' && user?.passwordHash) {
+      console.log('🔍 TEMP DEBUG - Full hash for enirrisky@gmail.com:', user.passwordHash);
+    }
+
     if (!user || !user.passwordHash) {
       console.log('❌ User not found or no password hash');
       return res.status(401).json({
