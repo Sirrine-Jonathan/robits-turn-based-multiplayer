@@ -57,7 +57,9 @@ router.post('/register', [
     }
 
     // Hash password
+    console.log('🔐 Registration - hashing password:', { inputPassword: password, saltRounds: 12 });
     const passwordHash = await bcrypt.hash(password, 12);
+    console.log('🔐 Registration - password hashed:', { hashLength: passwordHash.length, hashPrefix: passwordHash.substring(0, 10) + '...' });
 
     // Create user
     const user = await prisma.user.create({
@@ -142,6 +144,12 @@ router.post('/login', [
     }
 
     // Verify password
+    console.log('🔍 Password debug:', { 
+      inputPassword: password, 
+      storedHashLength: user.passwordHash.length,
+      hashPrefix: user.passwordHash.substring(0, 10) + '...'
+    });
+    
     const isValidPassword = await bcrypt.compare(password, user.passwordHash);
     console.log('🔑 Password check:', { isValid: isValidPassword });
     
