@@ -417,11 +417,11 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
           </div>
         )}
 
-        <div className="flex justify-center">
+        <div className="w-full">
           {replayGameState ? (
             <GameBoard gameState={replayGameState} />
           ) : (
-            <div className="text-gray-400">Loading replay...</div>
+            <div className="text-center text-gray-400">Loading replay...</div>
           )}
         </div>
       </div>

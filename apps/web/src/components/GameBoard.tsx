@@ -19,7 +19,7 @@ interface TouchState {
 
 export const GameBoard = memo(function GameBoard({ gameState, className = '' }: GameBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [viewState, setViewState] = useState<ViewState>({ zoom: 1, panX: 0, panY: 0 });
+  const [viewState, setViewState] = useState<ViewState>({ zoom: 1, panX: 0, panY: -50 });
   const [isDragging, setIsDragging] = useState(false);
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
   const [touchState, setTouchState] = useState<TouchState>({ lastTouchDistance: 0, lastTouchCenter: { x: 0, y: 0 } });
@@ -472,10 +472,10 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
   };
 
   return (
-    <div className={`game-board relative ${className}`}>
+    <div className={`game-board relative w-full ${className}`}>
       <canvas
         ref={canvasRef}
-        className="max-w-full h-auto cursor-grab active:cursor-grabbing"
+        className="w-full h-auto cursor-grab active:cursor-grabbing"
         style={{ imageRendering: 'pixelated' }}
       />
       

@@ -297,9 +297,12 @@ export function GamePage() {
         </div>
 
         {/* Players */}
-        <div className="flex items-center space-x-4 mb-4">
-          <Users className="w-5 h-5 text-gray-400" />
-          <div className="flex space-x-2">
+        <div className="mb-4">
+          <div className="flex items-center space-x-2 mb-2">
+            <Users className="w-5 h-5 text-gray-400" />
+            <span className="text-gray-400 font-medium">Players</span>
+          </div>
+          <div className="space-y-2">
             {game.players.map((player, index) => {
               const robot = game.robots?.find(r => r.playerId === player.id);
               const playerColor = `var(--player-${index + 1})`;
@@ -308,7 +311,7 @@ export function GamePage() {
               return (
                 <div
                   key={player.id}
-                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center space-x-2 border-2 ${
+                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center justify-between border-2 ${
                     isCurrentUser 
                       ? 'border-yellow-400' 
                       : 'border-transparent'
@@ -318,19 +321,21 @@ export function GamePage() {
                       : 'bg-gray-100 text-gray-800'
                   }`}
                 >
-                  <div
-                    className="w-3 h-3 rounded-full border border-gray-600"
-                    style={{ backgroundColor: playerColor }}
-                  />
-                  <span>{player.name}</span>
-                  {robot && robot.coinsCollected > 0 && (
-                    <div className="flex items-center space-x-1">
-                      <div className="w-3 h-3 bg-yellow-400 rounded-full flex items-center justify-center">
-                        <span className="text-xs text-gray-800 font-bold">$</span>
+                  <div className="flex items-center space-x-2">
+                    <div
+                      className="w-3 h-3 rounded-full border border-gray-600"
+                      style={{ backgroundColor: playerColor }}
+                    />
+                    <span>{player.name}</span>
+                    {robot && robot.coinsCollected > 0 && (
+                      <div className="flex items-center space-x-1">
+                        <div className="w-3 h-3 bg-yellow-400 rounded-full flex items-center justify-center">
+                          <span className="text-xs text-gray-800 font-bold">$</span>
+                        </div>
+                        <span className="text-xs font-medium">{robot.coinsCollected}</span>
                       </div>
-                      <span className="text-xs font-medium">{robot.coinsCollected}</span>
-                    </div>
-                  )}
+                    )}
+                  </div>
                   <div className="flex items-center space-x-1">
                     {player.isConnected && (
                       <div className="w-2 h-2 bg-green-500 rounded-full" title="Online" />
@@ -369,47 +374,24 @@ export function GamePage() {
               Start Game
             </button>
           )}
-          
-          {currentPlayer && game.status === 'programming' && !movesLocked && program.length > 0 && !isReplayingTurn && (
-            <button
-              onClick={lockMoves}
-              disabled={lockMovesMutation.isPending}
-              className="btn-success flex items-center space-x-2"
-            >
-              {lockMovesMutation.isPending && <LoadingSpinner size="sm" />}
-              <Lock className="w-4 h-4" />
-              <span>Lock Moves</span>
-            </button>
-          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Game Board or Turn Replay */}
         <div className="lg:col-span-2">
-          <div className="card">
-            {isReplayingTurn && game.executionHistory && game.executionHistory.length > 0 ? (
-              <TurnReplay
-                executionHistory={game.executionHistory[game.executionHistory.length - 1]}
-                currentGameState={game}
-                onReplayComplete={() => setIsReplayingTurn(false)}
-              />
-            ) : game.status === 'lobby' ? (
-              <>
-                <h2 className="text-lg font-semibold text-gray-100 mb-4">Game Board</h2>
-                <div className="flex justify-center">
-                  <PreGameAnimation />
-                </div>
-              </>
-            ) : (
-              <>
-                <h2 className="text-lg font-semibold text-gray-100 mb-4">Game Board</h2>
-                <div className="flex justify-center">
-                  <GameBoard gameState={game} />
-                </div>
-              </>
-            )}
-          </div>
+          {/* Canvas area - replay or normal game */}
+          {isReplayingTurn && game.executionHistory && game.executionHistory.length > 0 ? (
+            <TurnReplay
+              executionHistory={game.executionHistory[game.executionHistory.length - 1]}
+              currentGameState={game}
+              onReplayComplete={() => setIsReplayingTurn(false)}
+            />
+          ) : game.status === 'lobby' ? (
+            <PreGameAnimation />
+          ) : (
+            <GameBoard gameState={game} />
+          )}
         </div>
 
         {/* Command Palette */}
@@ -420,6 +402,9 @@ export function GamePage() {
               onAddCommand={addCommand}
               onRemoveCommand={removeCommand}
               onClearProgram={clearProgram}
+              onLockMoves={lockMoves}
+              canLockMoves={!movesLocked && program.length > 0 && !isReplayingTurn}
+              lockMovesDisabled={lockMovesMutation.isPending}
               disabled={movesLocked || submitMovesMutation.isPending}
             />
           )}

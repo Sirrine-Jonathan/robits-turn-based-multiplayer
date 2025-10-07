@@ -80,9 +80,9 @@ export function NotificationCenter() {
             className="fixed inset-0 z-40" 
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute top-12 right-0 w-80 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50">
-            <div className="p-4 border-b border-gray-600">
-              <h3 className="text-lg font-semibold text-gray-100">Notifications</h3>
+          <div className="absolute top-12 -right-4 w-64 max-w-[calc(100vw-2rem)] bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 max-h-[70vh] overflow-y-auto">
+            <div className="p-3 border-b border-gray-600 sticky top-0 bg-gray-800">
+              <h3 className="text-base font-semibold text-gray-100">Notifications</h3>
             </div>
             
             {isLoading ? (

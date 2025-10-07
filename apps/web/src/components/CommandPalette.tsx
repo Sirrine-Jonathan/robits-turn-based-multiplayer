@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Command, CommandType } from '../types';
-import { ArrowUp, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
+import { ArrowUp, RotateCcw, RotateCw, Trash2, Lock } from 'lucide-react';
 
 interface CommandPaletteProps {
   program: Command[];
   onAddCommand: (type: CommandType) => void;
   onRemoveCommand: (index: number) => void;
   onClearProgram: () => void;
+  onLockMoves?: () => void;
+  canLockMoves?: boolean;
+  lockMovesDisabled?: boolean;
   disabled?: boolean;
 }
 
@@ -15,8 +18,12 @@ export function CommandPalette({
   onAddCommand,
   onRemoveCommand,
   onClearProgram,
+  onLockMoves,
+  canLockMoves = false,
+  lockMovesDisabled = false,
   disabled = false
 }: CommandPaletteProps) {
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
   const commands = [
     {
       type: CommandType.MoveForward,
@@ -48,17 +55,56 @@ export function CommandPalette({
 
   return (
     <div className="card">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-100">Program Commands</h3>
-        <button
-          onClick={onClearProgram}
-          disabled={disabled || program.length === 0}
-          className="btn-secondary text-sm flex items-center space-x-1"
-        >
-          <Trash2 className="w-4 h-4" />
-          <span>Clear</span>
-        </button>
+      <div className="mb-4">
+        <h3 className="text-lg font-semibold text-gray-100 mb-3">Program Commands</h3>
+        <div className="flex items-center space-x-2 w-full">
+          {canLockMoves && (
+            <button
+              onClick={onLockMoves}
+              disabled={lockMovesDisabled || program.length === 0}
+              className="btn-success text-sm flex items-center space-x-1 flex-1"
+            >
+              <Lock className="w-4 h-4" />
+              <span>Lock Moves</span>
+            </button>
+          )}
+          <button
+            onClick={() => setShowClearConfirm(true)}
+            disabled={disabled || program.length === 0}
+            className="btn-secondary text-sm flex items-center space-x-1 flex-1"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>Clear</span>
+          </button>
+        </div>
       </div>
+
+      {/* Clear Confirmation Modal */}
+      {showClearConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 max-w-sm mx-4">
+            <h3 className="text-lg font-semibold text-gray-100 mb-4">Clear Program?</h3>
+            <p className="text-gray-300 mb-6">This will remove all commands from your program. This action cannot be undone.</p>
+            <div className="flex space-x-3">
+              <button
+                onClick={() => setShowClearConfirm(false)}
+                className="btn-secondary flex-1"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  onClearProgram();
+                  setShowClearConfirm(false);
+                }}
+                className="btn-danger flex-1"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Program Display */}
       <div>

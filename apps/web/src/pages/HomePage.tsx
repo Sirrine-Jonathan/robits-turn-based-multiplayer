@@ -42,39 +42,13 @@ export function HomePage() {
     <div className="space-y-8">
       {/* Welcome Section */}
       <div className="text-center">
-        <h1 className="text-4xl font-bold text-gray-100 mb-4">
+        <h1 className="text-2xl md:text-4xl font-bold text-gray-100 mb-4">
           Welcome back, {user?.displayName}!
         </h1>
-        <p className="text-xl text-gray-300 max-w-2xl mx-auto">
+        <p className="text-base md:text-xl text-gray-300 max-w-2xl mx-auto">
           Program your robots, collect coins, and outsmart your opponents in this 
           turn-based strategy game. Create games, invite friends, and climb the leaderboards!
         </p>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {quickActions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <Link
-              key={action.title}
-              to={action.href}
-              className="group block"
-            >
-              <div className="card hover:shadow-lg transition-shadow duration-200 h-full flex flex-col">
-                <div className={`w-12 h-12 ${action.color} rounded-lg flex items-center justify-center mb-4 transition-colors duration-200`}>
-                  <Icon className="w-6 h-6 text-white" />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-100 mb-2">
-                  {action.title}
-                </h3>
-                <p className="text-gray-300 text-sm flex-grow">
-                  {action.description}
-                </p>
-              </div>
-            </Link>
-          );
-        })}
       </div>
 
       {/* Game Rules Section */}

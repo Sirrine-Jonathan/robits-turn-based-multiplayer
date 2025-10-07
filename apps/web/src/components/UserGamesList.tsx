@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { gamesApi } from '../services/api';
 import { GameState, DateUtils } from '../types';
-import { Play, Clock, Trophy, Users, Check, X, UserPlus, LogOut } from 'lucide-react';
+import { Play, Clock, Trophy, Users, Check, X, UserPlus, LogOut, Search } from 'lucide-react';
 
 interface UserGamesListProps {
   className?: string;
@@ -13,13 +13,14 @@ interface UserGamesListProps {
 type GameFilter = 'playing' | 'finished' | 'joined' | 'created' | 'invited';
 
 interface GameWithStatus extends GameState {
-  userStatus: 'playing' | 'finished' | 'joined' | 'created' | 'invited';
+  userStatuses: GameFilter[]; // Changed to array to support multiple statuses
   lockedPlayersCount?: number;
   totalPlayersCount?: number;
 }
 
 export function UserGamesList({ className = '' }: UserGamesListProps) {
-  const [activeFilter, setActiveFilter] = useState<GameFilter>('playing');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilters, setActiveFilters] = useState<Set<GameFilter>>(new Set()); // Start with no filters = show all
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
@@ -60,8 +61,9 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
 
   // Combine and categorize games
   const allGames: GameWithStatus[] = [];
+  const gameMap = new Map<string, GameWithStatus>();
   
-  // Add all games with proper categorization - games can appear in multiple categories
+  // Process active games
   if (activeGamesData?.data) {
     console.log('🎮 All games data:', activeGamesData.data.map((g: any) => ({ name: g.name, status: g.status, hostId: g.hostId, userId: user?.id })));
     
@@ -71,41 +73,18 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
       const isPlayer = game.players.some(p => p.userId === userId);
       const isFinished = game.status === 'ended';
       
-      // Add to Created category if user is host
-      if (isHost) {
-        allGames.push({
-          ...game,
-          userStatus: 'created',
-          lockedPlayersCount: game.players.filter(p => p.movesLocked).length,
-          totalPlayersCount: game.players.length,
-        });
-      }
+      const statuses: GameFilter[] = [];
       
-      // Add to Playing category if user is player and game is active
-      if (isPlayer && !isFinished) {
-        allGames.push({
-          ...game,
-          userStatus: 'playing',
-          lockedPlayersCount: game.players.filter(p => p.movesLocked).length,
-          totalPlayersCount: game.players.length,
-        });
-      }
+      // Determine all applicable statuses for this game
+      if (isHost) statuses.push('created');
+      if (isPlayer && !isFinished) statuses.push('playing');
+      if ((isHost || isPlayer) && isFinished) statuses.push('finished');
+      if (isPlayer && game.status === 'lobby') statuses.push('joined');
       
-      // Add to Finished category if user participated and game is ended
-      if ((isHost || isPlayer) && isFinished) {
-        allGames.push({
+      if (statuses.length > 0) {
+        gameMap.set(game.id, {
           ...game,
-          userStatus: 'finished',
-          lockedPlayersCount: game.players.filter(p => p.movesLocked).length,
-          totalPlayersCount: game.players.length,
-        });
-      }
-      
-      // Add to Joined category if user is player but game hasn't started
-      if (isPlayer && game.status === 'lobby') {
-        allGames.push({
-          ...game,
-          userStatus: 'joined',
+          userStatuses: statuses,
           lockedPlayersCount: game.players.filter(p => p.movesLocked).length,
           totalPlayersCount: game.players.length,
         });
@@ -116,23 +95,69 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
   // Add invitations
   if (invitationsData?.data) {
     invitationsData.data.forEach((invitation: any) => {
-      allGames.push({
-        ...invitation.game,
-        userStatus: 'invited',
-        inviteId: invitation.id,
-      });
+      const existingGame = gameMap.get(invitation.game.id);
+      if (existingGame) {
+        existingGame.userStatuses.push('invited');
+      } else {
+        gameMap.set(invitation.game.id, {
+          ...invitation.game,
+          userStatuses: ['invited'],
+          lockedPlayersCount: invitation.game.players.filter((p: any) => p.movesLocked).length,
+          totalPlayersCount: invitation.game.players.length,
+          inviteId: invitation.id,
+        });
+      }
     });
   }
 
-  const filteredGames = allGames.filter(game => game.userStatus === activeFilter);
+  // Convert map to array
+  const uniqueGames = Array.from(gameMap.values());
 
-  const filters: { key: GameFilter; label: string; icon: React.ReactNode }[] = [
-    { key: 'playing', label: 'Playing', icon: <Play className="w-4 h-4" /> },
-    { key: 'finished', label: 'Finished', icon: <Trophy className="w-4 h-4" /> },
-    { key: 'joined', label: 'Joined', icon: <Users className="w-4 h-4" /> },
-    { key: 'created', label: 'Created', icon: <UserPlus className="w-4 h-4" /> },
-    { key: 'invited', label: 'Invited', icon: <Clock className="w-4 h-4" /> },
+  // Filter and search logic
+  const filteredGames = useMemo(() => {
+    let filtered = uniqueGames;
+    
+    // Apply status filters - if no filters active, show all games
+    if (activeFilters.size > 0) {
+      filtered = filtered.filter(game => 
+        game.userStatuses.some(status => activeFilters.has(status))
+      );
+    }
+    
+    // Apply search query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(game => 
+        game.name.toLowerCase().includes(query) ||
+        game.players.some(p => p.user?.displayName?.toLowerCase().includes(query))
+      );
+    }
+    
+    return filtered;
+  }, [allGames, activeFilters, searchQuery]);
+
+  const filters: { key: GameFilter; label: string; icon: React.ReactNode; count: number }[] = [
+    { key: 'playing', label: 'Playing', icon: <Play className="w-3 h-3" />, count: uniqueGames.filter(g => g.userStatuses.includes('playing')).length },
+    { key: 'finished', label: 'Finished', icon: <Trophy className="w-3 h-3" />, count: uniqueGames.filter(g => g.userStatuses.includes('finished')).length },
+    { key: 'joined', label: 'Joined', icon: <Users className="w-3 h-3" />, count: uniqueGames.filter(g => g.userStatuses.includes('joined')).length },
+    { key: 'created', label: 'Created', icon: <UserPlus className="w-3 h-3" />, count: uniqueGames.filter(g => g.userStatuses.includes('created')).length },
+    { key: 'invited', label: 'Invited', icon: <Clock className="w-3 h-3" />, count: uniqueGames.filter(g => g.userStatuses.includes('invited')).length },
   ];
+
+  const toggleFilter = (filterKey: GameFilter) => {
+    const newFilters = new Set(activeFilters);
+    if (newFilters.has(filterKey)) {
+      newFilters.delete(filterKey);
+    } else {
+      newFilters.add(filterKey);
+    }
+    setActiveFilters(newFilters);
+  };
+
+  const clearAllFilters = () => {
+    setActiveFilters(new Set());
+    setSearchQuery('');
+  };
 
   const getGameStatusInfo = (game: GameWithStatus) => {
     if (game.status === 'ended') {
@@ -166,7 +191,7 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
   };
 
   const renderGameActions = (game: GameWithStatus) => {
-    if (game.userStatus === 'invited') {
+    if (game.userStatuses.includes('invited')) {
       return (
         <div className="flex space-x-2">
           <button
@@ -208,39 +233,73 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
     <div className={`card ${className}`}>
       <h2 className="text-xl font-bold text-gray-100 mb-4">My Games</h2>
       
-      {/* Filter Tabs */}
-      <div className="flex space-x-1 mb-6 bg-gray-700 rounded-lg p-1">
-        {filters.map(filter => (
+      {/* Search Input */}
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <input
+          type="text"
+          placeholder="Search games or players..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full pl-10 pr-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        />
+        {searchQuery && (
           <button
-            key={filter.key}
-            onClick={() => setActiveFilter(filter.key)}
-            className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeFilter === filter.key
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-300 hover:text-white hover:bg-gray-600'
-            }`}
+            onClick={() => setSearchQuery('')}
+            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
           >
-            {filter.icon}
-            <span>{filter.label}</span>
-            <span className="bg-gray-600 text-xs px-2 py-0.5 rounded-full">
-              {allGames.filter(g => g.userStatus === filter.key).length}
-            </span>
+            <X className="w-4 h-4" />
           </button>
-        ))}
+        )}
+      </div>
+
+      {/* Filter Tags */}
+      <div className="mb-6">
+        <div className="flex flex-wrap gap-2 mb-2">
+          {filters.map(filter => (
+            <button
+              key={filter.key}
+              onClick={() => toggleFilter(filter.key)}
+              className={`inline-flex items-center space-x-1 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                activeFilters.has(filter.key)
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-700 text-gray-300 hover:bg-gray-600 hover:text-white'
+              }`}
+            >
+              {filter.icon}
+              <span>{filter.label}</span>
+              <span className="bg-black bg-opacity-20 text-xs px-1.5 py-0.5 rounded-full">
+                {filter.count}
+              </span>
+            </button>
+          ))}
+        </div>
+        {(activeFilters.size > 0 || searchQuery) && (
+          <button
+            onClick={clearAllFilters}
+            className="text-sm text-gray-400 hover:text-gray-300 underline"
+          >
+            Clear all filters
+          </button>
+        )}
       </div>
 
       {/* Games List */}
       <div className="space-y-3">
         {filteredGames.length === 0 ? (
           <div className="text-center py-8 text-gray-400">
-            <p>No {activeFilter} games found.</p>
+            <p>
+              {searchQuery || activeFilters.size > 0 
+                ? 'No games match your search or filters.' 
+                : 'No games found.'}
+            </p>
           </div>
         ) : (
           filteredGames.map(game => {
             const statusInfo = getGameStatusInfo(game);
             return (
               <div key={game.id} className="border border-gray-600 rounded-lg p-4 hover:border-gray-500 transition-colors">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between mb-2">
                   <div className="flex-1">
                     <div className="flex items-center space-x-3 mb-2">
                       <Link
@@ -275,11 +334,14 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
                       </span>
                     </div>
                   </div>
-                  
-                  <div className="flex items-center space-x-3">
+                </div>
+                
+                {/* Action buttons row */}
+                {renderGameActions(game) && (
+                  <div className="flex justify-end pt-2 border-t border-gray-700">
                     {renderGameActions(game)}
                   </div>
-                </div>
+                )}
               </div>
             );
           })

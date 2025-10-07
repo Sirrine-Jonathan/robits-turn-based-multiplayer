@@ -158,14 +158,12 @@ export function PreGameAnimation({ className = '' }: PreGameAnimationProps) {
   }, []);
 
   return (
-    <div className={`pre-game-animation ${className}`}>
-      <div className="flex justify-center">
-        <canvas
-          ref={canvasRef}
-          className="max-w-full h-auto"
-          style={{ imageRendering: 'auto' }}
-        />
-      </div>
+    <div className={`pre-game-animation w-full ${className}`}>
+      <canvas
+        ref={canvasRef}
+        className="w-full h-auto"
+        style={{ imageRendering: 'auto' }}
+      />
     </div>
   );
 }

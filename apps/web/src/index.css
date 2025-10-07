@@ -94,6 +94,16 @@
 
 /* Mobile-first responsive fixes */
 @media (max-width: 768px) {
+  /* Navigation - ensure dark background */
+  nav, .nav-container, .header-nav {
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
+  }
+  
+  nav a, .nav-link {
+    color: #ffffff !important;
+  }
+  
   /* Player list - stack vertically on mobile */
   .player-list {
     flex-direction: column !important;
@@ -120,6 +130,38 @@
   .friend-actions button {
     width: 100% !important;
     margin: 0.25rem 0 !important;
+  }
+  
+  /* Game filter buttons - wrap and stack */
+  .filter-buttons, .game-filters {
+    flex-wrap: wrap !important;
+    gap: 0.25rem !important;
+    justify-content: flex-start !important;
+  }
+  
+  .filter-button {
+    flex: 0 1 auto !important;
+    min-width: 70px !important;
+    max-width: none !important;
+    font-size: 0.75rem !important;
+    padding: 0.5rem 0.75rem !important;
+    white-space: nowrap !important;
+  }
+  
+  /* My Games section filters specifically */
+  .games-filter-container {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    margin-bottom: 1rem !important;
+  }
+  
+  .games-filter-container button {
+    flex: 0 1 auto !important;
+    min-width: 80px !important;
+    font-size: 0.875rem !important;
+    padding: 0.5rem 1rem !important;
+    border-radius: 0.375rem !important;
   }
   
   /* Game board touch improvements */
