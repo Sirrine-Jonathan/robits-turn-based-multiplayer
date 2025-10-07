@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, memo } from 'react';
+import React, { useRef, useEffect, memo, useState, useCallback } from 'react';
 import { GameState, Position, Direction, COLORS } from '../types';
 
 interface GameBoardProps {
@@ -6,8 +6,67 @@ interface GameBoardProps {
   className?: string;
 }
 
+interface ViewState {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
 export const GameBoard = memo(function GameBoard({ gameState, className = '' }: GameBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [viewState, setViewState] = useState<ViewState>({ zoom: 1, panX: 0, panY: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
+
+  const handleWheel = useCallback((e: WheelEvent) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY > 0 ? 0.98 : 1.02; // Further reduced to 2% per scroll
+    setViewState(prev => ({
+      ...prev,
+      zoom: Math.max(0.5, Math.min(3, prev.zoom * zoomFactor))
+    }));
+  }, []);
+
+  const handleMouseDown = useCallback((e: MouseEvent) => {
+    setIsDragging(true);
+    setLastMousePos({ x: e.clientX, y: e.clientY });
+  }, []);
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!isDragging) return;
+    
+    const deltaX = e.clientX - lastMousePos.x;
+    const deltaY = e.clientY - lastMousePos.y;
+    
+    setViewState(prev => ({
+      ...prev,
+      panX: prev.panX + deltaX,
+      panY: prev.panY + deltaY
+    }));
+    
+    setLastMousePos({ x: e.clientX, y: e.clientY });
+  }, [isDragging, lastMousePos]);
+
+  const handleMouseUp = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    canvas.addEventListener('wheel', handleWheel);
+    canvas.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      canvas.removeEventListener('wheel', handleWheel);
+      canvas.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [handleWheel, handleMouseDown, handleMouseMove, handleMouseUp]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -16,16 +75,36 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    drawBoard(ctx, gameState);
-  }, [gameState]);
+    // Set canvas size based on game state (only when game state changes)
+    if (gameState?.board) {
+      const cellSize = 32;
+      const boardWidth = gameState.board.width * cellSize;
+      const boardHeight = gameState.board.height * cellSize;
+      
+      if (canvas.width !== boardWidth || canvas.height !== boardHeight) {
+        canvas.width = boardWidth;
+        canvas.height = boardHeight;
+      }
+    }
 
-  const drawBoard = (ctx: CanvasRenderingContext2D, state: GameState) => {
+    drawBoard(ctx, gameState, viewState);
+  }, [gameState, viewState]);
+
+  const drawBoard = (ctx: CanvasRenderingContext2D, state: GameState, view: ViewState) => {
     if (!state || !state.board || !state.robots) {
       console.warn('⚠️ GameBoard: Invalid state provided:', state);
       return;
     }
     
     const { board, robots } = state;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    
+    // Apply zoom and pan transformations
+    ctx.save();
+    ctx.translate(view.panX, view.panY);
+    ctx.scale(view.zoom, view.zoom);
     
     console.log('🎨 GameBoard: Drawing board with robots:', {
       robotsCount: robots?.length || 0,
@@ -63,15 +142,11 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
   return true; // No relevant changes, skip re-render
 });
     
-    const cellSize = 20;
+    const cellSize = 32; // Increased from 20 for better visibility
     const boardWidth = board.width * cellSize;
     const boardHeight = board.height * cellSize;
 
-    // Set canvas size
-    ctx.canvas.width = boardWidth;
-    ctx.canvas.height = boardHeight;
-
-    // Clear canvas
+    // Clear canvas and fill background
     ctx.fillStyle = COLORS.BOARD.BACKGROUND;
     ctx.fillRect(0, 0, boardWidth, boardHeight);
 
@@ -116,6 +191,135 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
         cellSize,
         cellSize
       );
+    });
+
+    // Draw conveyor belts
+    board.conveyorBelts?.forEach(belt => {
+      const x = belt.position.x * cellSize;
+      const y = belt.position.y * cellSize;
+      
+      ctx.fillStyle = '#4A90E2';
+      ctx.fillRect(x, y, cellSize, cellSize);
+      
+      // Draw arrow
+      ctx.fillStyle = '#FFFFFF';
+      const centerX = x + cellSize / 2;
+      const centerY = y + cellSize / 2;
+      const arrowSize = cellSize * 0.3;
+      
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate((belt.direction - 1) * Math.PI / 2);
+      
+      ctx.beginPath();
+      ctx.moveTo(-arrowSize/2, 0);
+      ctx.lineTo(arrowSize/2, 0);
+      ctx.lineTo(arrowSize/3, -arrowSize/3);
+      ctx.moveTo(arrowSize/2, 0);
+      ctx.lineTo(arrowSize/3, arrowSize/3);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Draw push walls
+    board.pushWalls?.forEach(wall => {
+      const x = wall.position.x * cellSize;
+      const y = wall.position.y * cellSize;
+      
+      ctx.fillStyle = '#E74C3C';
+      ctx.fillRect(x, y, cellSize, cellSize);
+      
+      // Draw push indicator
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `${cellSize * 0.4}px Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', x + cellSize/2, y + cellSize/2);
+    });
+
+    // Draw pit traps
+    board.pitTraps?.forEach(trap => {
+      const x = trap.position.x * cellSize;
+      const y = trap.position.y * cellSize;
+      const isOpen = trap.openTurns.includes(state.turn);
+      
+      ctx.fillStyle = isOpen ? '#2C3E50' : '#95A5A6';
+      ctx.fillRect(x, y, cellSize, cellSize);
+      
+      if (isOpen) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `${cellSize * 0.3}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('X', x + cellSize/2, y + cellSize/2);
+      }
+    });
+
+    // Draw laser barriers
+    board.laserBarriers?.forEach((barrier, index) => {
+      const x = barrier.position.x * cellSize;
+      const y = barrier.position.y * cellSize;
+      const isActive = barrier.activeTurns.includes(state.turn);
+      
+      ctx.fillStyle = isActive ? '#FF0000' : '#FFB6C1';
+      ctx.fillRect(x, y, cellSize, cellSize);
+      
+      if (isActive) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `${cellSize * 0.3}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡', x + cellSize/2, y + cellSize/2);
+        
+        // Draw laser line to paired barrier
+        const pairedIndex = index % 2 === 0 ? index + 1 : index - 1;
+        const pairedBarrier = board.laserBarriers[pairedIndex];
+        
+        if (pairedBarrier && pairedBarrier.activeTurns.includes(state.turn)) {
+          ctx.strokeStyle = '#FF0000';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([5, 5]);
+          
+          ctx.beginPath();
+          ctx.moveTo(x + cellSize/2, y + cellSize/2);
+          ctx.lineTo(
+            pairedBarrier.position.x * cellSize + cellSize/2,
+            pairedBarrier.position.y * cellSize + cellSize/2
+          );
+          ctx.stroke();
+          ctx.setLineDash([]); // Reset line dash
+        }
+      }
+    });
+
+    // Draw coin spawners
+    board.coinSpawners?.forEach(spawner => {
+      const x = spawner.position.x * cellSize;
+      const y = spawner.position.y * cellSize;
+      
+      ctx.fillStyle = '#F39C12';
+      ctx.fillRect(x, y, cellSize, cellSize);
+      
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `${cellSize * 0.4}px Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', x + cellSize/2, y + cellSize/2);
+    });
+
+    // Draw rotation tiles
+    board.rotationTiles?.forEach(tile => {
+      const x = tile.position.x * cellSize;
+      const y = tile.position.y * cellSize;
+      
+      ctx.fillStyle = '#9B59B6';
+      ctx.fillRect(x, y, cellSize, cellSize);
+      
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `${cellSize * 0.4}px Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tile.clockwise ? '↻' : '↺', x + cellSize/2, y + cellSize/2);
     });
 
     // Draw coins
@@ -182,15 +386,48 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
         );
       }
     });
+    
+    // Restore transformation matrix
+    ctx.restore();
   };
 
   return (
-    <div className={`game-board ${className}`}>
+    <div className={`game-board relative ${className}`}>
       <canvas
         ref={canvasRef}
-        className="max-w-full h-auto"
+        className="max-w-full h-auto cursor-grab active:cursor-grabbing"
         style={{ imageRendering: 'pixelated' }}
       />
+      
+      {/* Zoom controls */}
+      <div className="absolute top-4 right-4 flex flex-col space-y-2">
+        <button
+          onClick={() => setViewState(prev => ({ ...prev, zoom: Math.min(3, prev.zoom * 1.2) }))}
+          className="bg-gray-800 hover:bg-gray-700 text-white p-2 rounded shadow-lg"
+          title="Zoom In"
+        >
+          +
+        </button>
+        <button
+          onClick={() => setViewState(prev => ({ ...prev, zoom: Math.max(0.5, prev.zoom / 1.2) }))}
+          className="bg-gray-800 hover:bg-gray-700 text-white p-2 rounded shadow-lg"
+          title="Zoom Out"
+        >
+          −
+        </button>
+        <button
+          onClick={() => setViewState({ zoom: 1, panX: 0, panY: 0 })}
+          className="bg-gray-800 hover:bg-gray-700 text-white p-2 rounded shadow-lg text-xs"
+          title="Reset View"
+        >
+          ⌂
+        </button>
+      </div>
+      
+      {/* View info */}
+      <div className="absolute bottom-4 right-4 bg-gray-800 text-white px-2 py-1 rounded text-xs">
+        Zoom: {Math.round(viewState.zoom * 100)}%
+      </div>
     </div>
   );
 });

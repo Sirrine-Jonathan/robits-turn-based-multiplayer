@@ -12,6 +12,7 @@ import { InviteModal } from '../components/InviteModal';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { JoinGameButton } from '../components/JoinGameButton';
 import { PreGameAnimation } from '../components/PreGameAnimation';
+import { GameElementsReference } from '../components/GameElementsReference';
 import { Users, Clock, Trophy, Lock, Unlock, UserPlus } from 'lucide-react';
 
 export function GamePage() {
@@ -422,6 +423,9 @@ export function GamePage() {
               disabled={movesLocked || submitMovesMutation.isPending}
             />
           )}
+
+          {/* Game Elements Reference */}
+          <GameElementsReference />
 
           {/* Game Info */}
           <div className="card">

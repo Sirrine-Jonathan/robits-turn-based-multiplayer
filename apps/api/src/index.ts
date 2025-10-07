@@ -1,10 +1,13 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
-import dotenv from 'dotenv';
+import path from 'path';
 
 import { authRoutes } from './routes/auth';
 import { userRoutes } from './routes/users';
@@ -13,8 +16,7 @@ import { friendRoutes } from './routes/friends';
 import { notificationRoutes } from './routes/notifications';
 import { errorHandler } from './middleware/error-handler';
 import { setupSocketHandlers } from './socket/handlers';
-
-dotenv.config();
+import { startTurnReminderService } from './services/turnReminders';
 
 const app = express();
 const server = createServer(app);
@@ -26,7 +28,10 @@ const io = new Server(server, {
 });
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false
+}));
+
 app.use(cors({
   origin: process.env.CLIENT_URL || "http://localhost:5173",
   credentials: true
@@ -45,12 +50,21 @@ if (process.env.NODE_ENV === 'production') {
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Routes
+// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/games', gameRoutes);
 app.use('/api/friends', friendRoutes);
 app.use('/api/notifications', notificationRoutes);
+
+// Serve static files in production
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, 'public')));
+  
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  });
+}
 
 // Health check
 app.get('/health', (req, res) => {
@@ -68,4 +82,7 @@ const PORT = process.env.PORT || 3001;
 server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📱 Client URL: ${process.env.CLIENT_URL || "http://localhost:5173"}`);
+  
+  // Start background services
+  startTurnReminderService();
 });

@@ -2,6 +2,7 @@ import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { prisma } from '@robits/database';
 import { GameEngine } from '@robits/game-engine';
+import { sendPushNotification, NotificationTemplates } from '../services/pushNotifications';
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
@@ -165,6 +166,14 @@ export const setupSocketHandlers = (io: Server) => {
           }
         });
 
+        // Send push notifications to all players
+        for (const player of game.players) {
+          await sendPushNotification(
+            player.userId,
+            NotificationTemplates.gameStart(game.name, gameId)
+          );
+        }
+
         // Broadcast game started
         io.to(gameId).emit('game-started', updatedState);
       } catch (error) {
@@ -244,7 +253,27 @@ export const setupSocketHandlers = (io: Server) => {
           gameState: updatedState
         });
 
+        // Send push notifications for turn completion
+        for (const player of game.players) {
+          await sendPushNotification(
+            player.userId,
+            NotificationTemplates.turnComplete(game.name, gameId)
+          );
+        }
+
         if (updatedState.status === 'ended') {
+          // Send push notifications for game end
+          const winnerName = updatedState.winner 
+            ? game.players.find(p => p.playerId === updatedState.winner)?.userId
+            : undefined;
+          
+          for (const player of game.players) {
+            await sendPushNotification(
+              player.userId,
+              NotificationTemplates.gameEnd(game.name, gameId, winnerName)
+            );
+          }
+
           io.to(gameId).emit('game-ended', {
             winner: updatedState.winner,
             gameState: updatedState

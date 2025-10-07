@@ -1,0 +1,26 @@
+[
+  {
+    "id": "1759807757191",
+    "insight": "Successfully implemented comprehensive game elements documentation for the Robits game. Updated the HomePage with a detailed \"Game Elements\" section showing all 6 advanced elements (Conveyor Belts, Push Walls, Pit Traps, Laser Barriers, Coin Spawners, Rotation Tiles) with visual indicators and descriptions. Created a collapsible GameElementsReference component for the GamePage that provides detailed information about each element including effects, visual appearance, and strategy tips.",
+    "context": "Robits game UI enhancement - ensuring users understand all game mechanics",
+    "tags": [
+      "game-ui",
+      "documentation",
+      "user-experience",
+      "react-components"
+    ],
+    "timestamp": "2025-10-07T03:29:17.191Z"
+  },
+  {
+    "id": "1759807997717",
+    "insight": "Successfully implemented UserGamesList component with tabbed filtering for Playing, Finished, Joined, Created, and Invited games. Component shows game titles as clickable links, displays relevant status information (turn number, locked players count, time remaining), and provides contextual actions like Accept/Decline for invitations. Integrated the component into both HomePage and ProfilePage. Used existing API endpoints to fetch active games, created games, and invitations, combining them intelligently to categorize games by user relationship.",
+    "context": "Robits game user games management - comprehensive games list component",
+    "tags": [
+      "game-management",
+      "user-interface",
+      "react-components",
+      "game-status"
+    ],
+    "timestamp": "2025-10-07T03:33:17.717Z"
+  }
+]

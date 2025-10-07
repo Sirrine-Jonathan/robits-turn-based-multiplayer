@@ -1,162 +1,171 @@
 import React, { useRef, useEffect } from 'react';
-import p5 from 'p5';
 
 interface PreGameAnimationProps {
   className?: string;
 }
 
 export function PreGameAnimation({ className = '' }: PreGameAnimationProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const p5InstanceRef = useRef<p5 | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animationIdRef = useRef<number>();
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    const sketch = (p: p5) => {
-      let particles: Particle[] = [];
-      let time = 0;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-      class Particle {
-        x: number;
-        y: number;
-        vx: number;
-        vy: number;
-        size: number;
-        color: p5.Color;
-        life: number;
-        maxLife: number;
+    canvas.width = 400;
+    canvas.height = 400;
 
-        constructor(x: number, y: number) {
-          this.x = x;
-          this.y = y;
-          this.vx = p.random(-2, 2);
-          this.vy = p.random(-2, 2);
-          this.size = p.random(3, 8);
-          this.color = p.color(p.random(100, 255), p.random(100, 255), p.random(200, 255));
-          this.life = 0;
-          this.maxLife = p.random(60, 120);
-        }
+    let particles: Particle[] = [];
+    let time = 0;
 
-        update() {
-          this.x += this.vx;
-          this.y += this.vy;
-          this.life++;
-          
-          // Add some drift
-          this.vx += p.random(-0.1, 0.1);
-          this.vy += p.random(-0.1, 0.1);
-          
-          // Damping
-          this.vx *= 0.99;
-          this.vy *= 0.99;
-        }
+    class Particle {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      color: string;
+      life: number;
+      maxLife: number;
 
-        draw() {
-          const alpha = p.map(this.life, 0, this.maxLife, 255, 0);
-          p.fill(p.red(this.color), p.green(this.color), p.blue(this.color), alpha);
-          p.noStroke();
-          p.ellipse(this.x, this.y, this.size);
-        }
-
-        isDead() {
-          return this.life >= this.maxLife;
-        }
+      constructor(x: number, y: number) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = (Math.random() - 0.5) * 4;
+        this.size = Math.random() * 5 + 3;
+        this.color = `rgb(${Math.random() * 155 + 100}, ${Math.random() * 155 + 100}, ${Math.random() * 55 + 200})`;
+        this.life = 0;
+        this.maxLife = Math.random() * 60 + 60;
       }
 
-      p.setup = () => {
-        p.createCanvas(400, 400);
-        p.colorMode(p.RGB);
-      };
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life++;
+        
+        this.vx += (Math.random() - 0.5) * 0.2;
+        this.vy += (Math.random() - 0.5) * 0.2;
+        
+        this.vx *= 0.99;
+        this.vy *= 0.99;
+      }
 
-      p.draw = () => {
-        // Dark background with slight transparency for trail effect
-        p.fill(20, 25, 35, 30);
-        p.rect(0, 0, p.width, p.height);
+      draw(ctx: CanvasRenderingContext2D) {
+        const alpha = 1 - (this.life / this.maxLife);
+        ctx.fillStyle = this.color.replace('rgb', 'rgba').replace(')', `, ${alpha})`);
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      isDead() {
+        return this.life >= this.maxLife;
+      }
+    }
+
+    const animate = () => {
+      // Dark background matching game screen
+      ctx.fillStyle = '#141004';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      time += 0.02;
+      
+      // Add new particles
+      if (Math.random() < 0.125) {
+        particles.push(new Particle(canvas.width / 2, canvas.height / 2));
+      }
+      
+      // Update and draw particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw(ctx);
         
-        time += 0.02;
-        
-        // Add new particles occasionally
-        if (p.frameCount % 8 === 0) {
-          particles.push(new Particle(p.width / 2, p.height / 2));
+        if (particles[i].isDead()) {
+          particles.splice(i, 1);
         }
+      }
+      
+      // Central pulsing circle
+      const pulseSize = 20 + Math.sin(time * 3) * 10;
+      ctx.fillStyle = 'rgba(100, 150, 255, 0.6)';
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, canvas.height / 2, pulseSize, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Rotating rings
+      for (let i = 0; i < 3; i++) {
+        const radius = 50 + i * 30;
+        const alpha = (100 - i * 20) / 255;
+        ctx.strokeStyle = `rgba(150, 200, 255, ${alpha})`;
+        ctx.lineWidth = 2;
         
-        // Update and draw particles
-        for (let i = particles.length - 1; i >= 0; i--) {
-          particles[i].update();
-          particles[i].draw();
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(time * (1 + i * 0.5));
+        
+        // Dashed circle
+        const segments = 24;
+        for (let j = 0; j < segments; j++) {
+          if (j % 3 === 0) continue;
+          const angle1 = (j / segments) * Math.PI * 2;
+          const angle2 = ((j + 1) / segments) * Math.PI * 2;
+          const x1 = Math.cos(angle1) * radius;
+          const y1 = Math.sin(angle1) * radius;
+          const x2 = Math.cos(angle2) * radius;
+          const y2 = Math.sin(angle2) * radius;
           
-          if (particles[i].isDead()) {
-            particles.splice(i, 1);
-          }
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
         }
+        ctx.restore();
+      }
+      
+      // Text
+      ctx.fillStyle = 'rgba(200, 220, 255, 0.8)';
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Waiting for game to start...', canvas.width / 2, canvas.height - 40);
+      
+      // Pulsing dots
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2 + time * 2;
+        const x = canvas.width / 2 + Math.cos(angle) * 80;
+        const y = canvas.height / 2 + Math.sin(angle) * 80;
+        const size = 6 + Math.sin(time * 4 + i) * 3;
         
-        // Draw central pulsing circle
-        const pulseSize = 20 + Math.sin(time * 3) * 10;
-        p.fill(100, 150, 255, 150);
-        p.noStroke();
-        p.ellipse(p.width / 2, p.height / 2, pulseSize);
-        
-        // Draw rotating rings
-        p.noFill();
-        p.strokeWeight(2);
-        
-        for (let i = 0; i < 3; i++) {
-          const radius = 50 + i * 30;
-          const alpha = 100 - i * 20;
-          p.stroke(150, 200, 255, alpha);
-          
-          p.push();
-          p.translate(p.width / 2, p.height / 2);
-          p.rotate(time * (1 + i * 0.5));
-          
-          // Draw dashed circle
-          const segments = 24;
-          for (let j = 0; j < segments; j++) {
-            if (j % 3 === 0) continue; // Skip some segments for dashed effect
-            const angle1 = (j / segments) * p.TWO_PI;
-            const angle2 = ((j + 1) / segments) * p.TWO_PI;
-            const x1 = Math.cos(angle1) * radius;
-            const y1 = Math.sin(angle1) * radius;
-            const x2 = Math.cos(angle2) * radius;
-            const y2 = Math.sin(angle2) * radius;
-            p.line(x1, y1, x2, y2);
-          }
-          p.pop();
-        }
-        
-        // Draw "Waiting for game to start" text
-        p.fill(200, 220, 255, 200);
-        p.textAlign(p.CENTER, p.CENTER);
-        p.textSize(16);
-        p.text("Waiting for game to start...", p.width / 2, p.height - 40);
-        
-        // Draw smaller pulsing dots around the center
-        for (let i = 0; i < 6; i++) {
-          const angle = (i / 6) * p.TWO_PI + time * 2;
-          const x = p.width / 2 + Math.cos(angle) * 80;
-          const y = p.height / 2 + Math.sin(angle) * 80;
-          const size = 6 + Math.sin(time * 4 + i) * 3;
-          
-          p.fill(120 + i * 20, 180, 255, 180);
-          p.noStroke();
-          p.ellipse(x, y, size);
-        }
-      };
+        ctx.fillStyle = `rgba(${120 + i * 20}, 180, 255, 0.7)`;
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      
+      animationIdRef.current = requestAnimationFrame(animate);
     };
 
-    p5InstanceRef.current = new p5(sketch, containerRef.current);
+    animate();
 
     return () => {
-      if (p5InstanceRef.current) {
-        p5InstanceRef.current.remove();
-        p5InstanceRef.current = null;
+      if (animationIdRef.current) {
+        cancelAnimationFrame(animationIdRef.current);
       }
     };
   }, []);
 
   return (
     <div className={`pre-game-animation ${className}`}>
-      <div ref={containerRef} className="flex justify-center" />
+      <div className="flex justify-center">
+        <canvas
+          ref={canvasRef}
+          className="max-w-full h-auto"
+          style={{ imageRendering: 'auto' }}
+        />
+      </div>
     </div>
   );
 }

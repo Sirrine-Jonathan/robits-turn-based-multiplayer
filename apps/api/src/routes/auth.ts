@@ -1,10 +1,12 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { body, validationResult } from 'express-validator';
 import { prisma } from '@robits/database';
 import { ValidationUtils } from '@robits/shared';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { sendPasswordResetEmail } from '../services/emailService';
 
 const router = Router();
 
@@ -172,6 +174,8 @@ router.get('/profile', authenticateToken, async (req: AuthRequest, res: Response
         username: true,
         displayName: true,
         avatarUrl: true,
+        bio: true,
+        isPrivate: true,
         createdAt: true,
         stats: true
       }
@@ -196,7 +200,9 @@ router.get('/profile', authenticateToken, async (req: AuthRequest, res: Response
 // Update profile
 router.put('/profile', authenticateToken, [
   body('displayName').optional().isLength({ min: 1, max: 50 }),
-  body('avatarUrl').optional().isURL()
+  body('avatarUrl').optional().isURL(),
+  body('bio').optional().isLength({ max: 500 }),
+  body('isPrivate').optional().isBoolean()
 ], async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const errors = validationResult(req);
@@ -208,11 +214,13 @@ router.put('/profile', authenticateToken, [
       });
     }
 
-    const { displayName, avatarUrl } = req.body;
+    const { displayName, avatarUrl, bio, isPrivate } = req.body;
     const updateData: any = {};
 
     if (displayName !== undefined) updateData.displayName = displayName;
     if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
+    if (bio !== undefined) updateData.bio = bio;
+    if (isPrivate !== undefined) updateData.isPrivate = isPrivate;
 
     const user = await prisma.user.update({
       where: { id: req.user!.id },
@@ -223,6 +231,8 @@ router.put('/profile', authenticateToken, [
         username: true,
         displayName: true,
         avatarUrl: true,
+        bio: true,
+        isPrivate: true,
         createdAt: true
       }
     });
@@ -230,6 +240,115 @@ router.put('/profile', authenticateToken, [
     res.json({
       success: true,
       data: user
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Forgot password
+router.post('/forgot-password', [
+  body('email').isEmail().normalizeEmail()
+], async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Valid email is required'
+      });
+    }
+
+    const { email } = req.body;
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Always return success to prevent email enumeration
+    if (!user) {
+      return res.json({
+        success: true,
+        message: 'If an account with that email exists, a password reset link has been sent.'
+      });
+    }
+
+    // Generate reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordResetToken: resetToken,
+        passwordResetExpires: resetExpires
+      }
+    });
+
+    await sendPasswordResetEmail(email, resetToken);
+
+    res.json({
+      success: true,
+      message: 'If an account with that email exists, a password reset link has been sent.'
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Reset password
+router.post('/reset-password', [
+  body('token').notEmpty(),
+  body('password').isLength({ min: 8 })
+], async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+
+    const { token, password } = req.body;
+
+    const user = await prisma.user.findFirst({
+      where: {
+        passwordResetToken: token,
+        passwordResetExpires: { gt: new Date() }
+      }
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid or expired reset token'
+      });
+    }
+
+    // Validate new password
+    const passwordValidation = ValidationUtils.validatePassword(password);
+    if (!passwordValidation.valid) {
+      return res.status(400).json({
+        success: false,
+        error: 'Password validation failed',
+        details: passwordValidation.errors
+      });
+    }
+
+    // Hash new password and clear reset token
+    const passwordHash = await bcrypt.hash(password, 12);
+    
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        passwordResetToken: null,
+        passwordResetExpires: null
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Password has been reset successfully'
     });
   } catch (error) {
     next(error);

@@ -78,6 +78,16 @@ export const authApi = {
     const response = await api.put('/api/auth/profile', data);
     return response.data;
   },
+
+  forgotPassword: async (email: string): Promise<ApiResponse> => {
+    const response = await api.post('/api/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  resetPassword: async (token: string, password: string): Promise<ApiResponse> => {
+    const response = await api.post('/api/auth/reset-password', { token, password });
+    return response.data;
+  },
 };
 
 // Games API
@@ -145,6 +155,16 @@ export const gamesApi = {
     const response = await api.post(`/api/games/invitations/${inviteId}/${action}`);
     return response.data;
   },
+
+  getUserGames: async (): Promise<ApiResponse> => {
+    const response = await api.get('/api/games/my/all');
+    return response.data;
+  },
+
+  leaveGame: async (id: string): Promise<ApiResponse> => {
+    const response = await api.post(`/api/games/${id}/leave`);
+    return response.data;
+  },
 };
 
 // Users API
@@ -156,6 +176,11 @@ export const usersApi = {
 
   getProfile: async (id: string): Promise<ApiResponse> => {
     const response = await api.get(`/api/users/${id}`);
+    return response.data;
+  },
+
+  getProfileByUsername: async (username: string): Promise<ApiResponse> => {
+    const response = await api.get(`/api/users/profile/${username}`);
     return response.data;
   },
 
@@ -212,6 +237,11 @@ export const notificationsApi = {
 
   markAllAsRead: async (): Promise<ApiResponse> => {
     const response = await api.put('/api/notifications/read-all');
+    return response.data;
+  },
+
+  updatePushSubscription: async (subscription: PushSubscription | null): Promise<ApiResponse> => {
+    const response = await api.post('/api/notifications/push-subscription', { subscription });
     return response.data;
   },
 };

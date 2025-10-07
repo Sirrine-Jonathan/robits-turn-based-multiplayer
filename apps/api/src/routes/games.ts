@@ -4,6 +4,7 @@ import { prisma } from '@robits/database';
 import { GameEngine } from '@robits/game-engine';
 import { GameMode, GameVisibility, GameUtils } from '@robits/shared';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { sendPushNotification, NotificationTemplates } from '../services/pushNotifications';
 
 const router = Router();
 
@@ -609,9 +610,11 @@ router.post('/:id/lock', authenticateToken, async (req: AuthRequest, res: Respon
       // Store pre-execution state for replay
       const preExecutionState = JSON.parse(JSON.stringify(updatedState));
       
-      // Execute the turn
-      const executionResult = gameEngine.executeTurn();
+      // Execute the turn (await the async method)
+      const executionResult = await gameEngine.executeTurn();
       const finalState = gameEngine.getState();
+      
+      console.log('🎯 Turn executed, final game status:', finalState.status);
       
       // Store execution history for replay (clean version without circular refs)
       const executionHistory = {
@@ -638,11 +641,19 @@ router.post('/:id/lock', authenticateToken, async (req: AuthRequest, res: Respon
       }
       cleanFinalState.executionHistory.push(executionHistory);
       
-      // Update database with executed turn and history
+      // Update database with executed turn, history, and final status
       await prisma.game.update({
         where: { id },
-        data: { currentState: cleanFinalState as any }
+        data: { 
+          currentState: cleanFinalState as any,
+          status: finalState.status, // Update the database status
+          turn: finalState.turn,
+          winnerId: finalState.winner,
+          endedAt: finalState.status === 'ended' ? new Date() : null
+        }
       });
+
+      console.log('💾 Database updated with game status:', finalState.status);
 
       // Emit turn executed event to all players in the game
       // Note: You'll need to implement socket.io integration here
@@ -744,6 +755,52 @@ router.get('/my/active', authenticateToken, async (req: AuthRequest, res: Respon
           { players: { some: { userId } } }
         ],
         status: { in: ['programming', 'execution'] }
+      },
+      include: {
+        host: {
+          select: { id: true, username: true, displayName: true, avatarUrl: true }
+        },
+        players: {
+          include: {
+            user: {
+              select: { id: true, username: true, displayName: true, avatarUrl: true }
+            }
+          }
+        }
+      },
+      orderBy: { updatedAt: 'desc' }
+    });
+
+    // Transform games to include correct player count from game state
+    const transformedGames = games.map(game => {
+      const gameState = game.currentState as any;
+      return {
+        ...game,
+        players: gameState?.players || [],
+        currentPlayerCount: gameState?.players?.length || 0
+      };
+    });
+
+    res.json({
+      success: true,
+      data: transformedGames
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get all user's games (including finished ones)
+router.get('/my/all', authenticateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!.id;
+
+    const games = await prisma.game.findMany({
+      where: {
+        OR: [
+          { hostId: userId },
+          { players: { some: { userId } } }
+        ]
       },
       include: {
         host: {
@@ -926,6 +983,16 @@ router.post('/:id/invite', authenticateToken, [
         inviter: { select: { username: true, displayName: true } }
       }
     });
+
+    // Send push notification
+    await sendPushNotification(
+      invitee.id,
+      NotificationTemplates.gameInvite(
+        invitation.inviter.displayName,
+        invitation.game.name,
+        invitation.game.id
+      )
+    );
 
     res.json({
       success: true,

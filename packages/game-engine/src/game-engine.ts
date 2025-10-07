@@ -12,7 +12,13 @@ import {
   GameMode,
   GameStatus,
   GameConfig,
-  GameUtils
+  GameUtils,
+  ConveyorBelt,
+  PushWall,
+  PitTrap,
+  LaserBarrier,
+  CoinSpawner,
+  RotationTile
 } from '@robits/shared';
 
 export interface MoveResult {
@@ -68,13 +74,34 @@ export class GameEngine {
   private static generateBoard(size: number, config: GameConfig, playerCount: number): Board {
     const walls = GameEngine.generateWalls(size, config, playerCount);
     const coins = GameEngine.generateCoins(size, config, playerCount, walls);
+    const conveyorBelts = GameEngine.generateConveyorBelts(size, walls);
+    const pushWalls = GameEngine.generatePushWalls(size, walls);
+    const pitTraps = GameEngine.generatePitTraps(size, walls);
+    const laserBarriers = GameEngine.generateLaserBarriers(size, walls);
+    const coinSpawners = GameEngine.generateCoinSpawners(size, walls);
+    const rotationTiles = GameEngine.generateRotationTiles(size, walls);
+    
+    console.log(`🎮 Generated board elements:`, {
+      conveyorBelts: conveyorBelts.length,
+      pushWalls: pushWalls.length,
+      pitTraps: pitTraps.length,
+      laserBarriers: laserBarriers.length,
+      coinSpawners: coinSpawners.length,
+      rotationTiles: rotationTiles.length
+    });
     
     return {
       width: size,
       height: size,
       coins,
       safeZone: { x: Math.floor(size / 2), y: Math.floor(size / 2) },
-      walls
+      walls,
+      conveyorBelts,
+      pushWalls,
+      pitTraps,
+      laserBarriers,
+      coinSpawners,
+      rotationTiles
     };
   }
 
@@ -178,6 +205,171 @@ export class GameEngine {
            position.x >= boardSize - 1 - buffer || 
            position.y <= buffer || 
            position.y >= boardSize - 1 - buffer;
+  }
+
+  private static generateConveyorBelts(size: number, walls: Position[]): ConveyorBelt[] {
+    const belts: ConveyorBelt[] = [];
+    const count = Math.floor(size / 8); // Fewer chains
+    
+    for (let i = 0; i < count; i++) {
+      const startPos = this.getRandomValidPosition(size, walls, belts.map(b => b.position));
+      if (!startPos) continue;
+      
+      // Create a chain of 3-6 conveyor belts
+      const chainLength = 3 + Math.floor(Math.random() * 4);
+      const direction = Math.floor(Math.random() * 4) as Direction;
+      
+      let currentPos = startPos;
+      for (let j = 0; j < chainLength; j++) {
+        // Check if position is valid and not occupied
+        const isValid = currentPos.x >= 0 && currentPos.x < size && 
+                       currentPos.y >= 0 && currentPos.y < size &&
+                       !walls.some(w => PositionUtils.equals(w, currentPos)) &&
+                       !belts.some(b => PositionUtils.equals(b.position, currentPos));
+        
+        if (isValid) {
+          belts.push({
+            position: { ...currentPos },
+            direction
+          });
+        }
+        
+        // Move to next position in chain
+        const delta = DirectionUtils.getMovementDelta(direction);
+        currentPos = {
+          x: currentPos.x + delta.x,
+          y: currentPos.y + delta.y
+        };
+      }
+    }
+    return belts;
+  }
+
+  private static generatePushWalls(size: number, walls: Position[]): PushWall[] {
+    const pushWalls: PushWall[] = [];
+    const count = Math.floor(size / 6); // Even fewer
+    
+    for (let i = 0; i < count; i++) {
+      const pos = this.getRandomValidPosition(size, walls, []);
+      if (pos) {
+        pushWalls.push({
+          position: pos,
+          pushDirection: Math.floor(Math.random() * 4) as Direction,
+          activeTurns: [3, 6, 9] // Every 3rd turn
+        });
+      }
+    }
+    return pushWalls;
+  }
+
+  private static generatePitTraps(size: number, walls: Position[]): PitTrap[] {
+    const traps: PitTrap[] = [];
+    const count = Math.floor(size / 8); // Very few
+    
+    for (let i = 0; i < count; i++) {
+      const pos = this.getRandomValidPosition(size, walls, []);
+      if (pos) {
+        traps.push({
+          position: pos,
+          openTurns: [4, 8, 12] // Every 4th turn
+        });
+      }
+    }
+    return traps;
+  }
+
+  private static generateLaserBarriers(size: number, walls: Position[]): LaserBarrier[] {
+    const barriers: LaserBarrier[] = [];
+    const count = Math.floor(size / 8); // Fewer pairs
+    
+    for (let i = 0; i < count; i++) {
+      const pos1 = this.getRandomValidPosition(size, walls, barriers.map(b => b.position));
+      if (!pos1) continue;
+      
+      // Create a pair - either horizontal or vertical
+      const isHorizontal = Math.random() > 0.5;
+      const distance = 2 + Math.floor(Math.random() * 4); // 2-5 tiles apart
+      
+      const pos2: Position = isHorizontal 
+        ? { x: pos1.x + distance, y: pos1.y }
+        : { x: pos1.x, y: pos1.y + distance };
+      
+      // Check if second position is valid
+      if (pos2.x >= 0 && pos2.x < size && pos2.y >= 0 && pos2.y < size &&
+          !walls.some(w => PositionUtils.equals(w, pos2)) &&
+          !barriers.some(b => PositionUtils.equals(b.position, pos2))) {
+        
+        const activeTurns = [2, 4, 6, 8, 10]; // Even turns
+        const direction = isHorizontal ? Direction.East : Direction.South;
+        
+        barriers.push({
+          position: pos1,
+          direction,
+          activeTurns
+        });
+        
+        barriers.push({
+          position: pos2,
+          direction,
+          activeTurns
+        });
+      }
+    }
+    return barriers;
+  }
+
+  private static generateCoinSpawners(size: number, walls: Position[]): CoinSpawner[] {
+    const spawners: CoinSpawner[] = [];
+    const count = Math.floor(size / 10); // Very few
+    
+    for (let i = 0; i < count; i++) {
+      const pos = this.getRandomValidPosition(size, walls, []);
+      if (pos) {
+        spawners.push({
+          position: pos,
+          spawnTurns: [5, 10, 15] // Every 5th turn
+        });
+      }
+    }
+    return spawners;
+  }
+
+  private static generateRotationTiles(size: number, walls: Position[]): RotationTile[] {
+    const tiles: RotationTile[] = [];
+    const count = Math.floor(size / 4);
+    
+    for (let i = 0; i < count; i++) {
+      const pos = this.getRandomValidPosition(size, walls, []);
+      if (pos) {
+        tiles.push({
+          position: pos,
+          clockwise: Math.random() > 0.5
+        });
+      }
+    }
+    return tiles;
+  }
+
+  private static getRandomValidPosition(size: number, walls: Position[], occupied: Position[]): Position | null {
+    const buffer = 2;
+    let attempts = 0;
+    
+    while (attempts < 100) {
+      const pos: Position = {
+        x: Math.floor(Math.random() * (size - 2 * buffer)) + buffer,
+        y: Math.floor(Math.random() * (size - 2 * buffer)) + buffer
+      };
+      
+      const isOccupied = walls.some(w => PositionUtils.equals(w, pos)) ||
+                        occupied.some(o => PositionUtils.equals(o, pos)) ||
+                        this.isInVictoryZone(pos, size);
+      
+      if (!isOccupied) {
+        return pos;
+      }
+      attempts++;
+    }
+    return null;
   }
 
   addPlayer(userId: string, username: string): boolean {
@@ -386,6 +578,10 @@ export class GameEngine {
     }
 
     this.state.status = GameStatus.Execution;
+    
+    // Apply turn start effects (push walls, coin spawners)
+    this.applyTurnStartEffects();
+    
     const results: TurnExecutionResult[] = [];
 
     // Execute moves for each player in order
@@ -414,18 +610,19 @@ export class GameEngine {
         finalPosition: robot.position,
         coinsCollected: robot.coinsCollected
       });
+
+      // Check for victory condition after each player's execution
+      const winner = this.checkVictoryCondition();
+      if (winner) {
+        this.state.status = GameStatus.Ended;
+        this.state.winner = winner;
+        this.state.endedAt = new Date();
+        return results; // Return immediately when winner is found
+      }
     }
 
-    // Check for victory condition
-    const winner = this.checkVictoryCondition();
-    if (winner) {
-      this.state.status = GameStatus.Ended;
-      this.state.winner = winner;
-      this.state.endedAt = new Date();
-    } else {
-      this.startNewTurn();
-    }
-
+    // If no winner found, start new turn
+    this.startNewTurn();
     return results;
   }
 
@@ -466,13 +663,37 @@ export class GameEngine {
       return { success: false, reason: 'Wall collision' };
     }
 
+    // Check laser barrier collisions
+    const activeBarrier = this.state.board.laserBarriers?.find(barrier => 
+      PositionUtils.equals(barrier.position, newPosition) && 
+      barrier.activeTurns.includes(this.state.turn)
+    );
+    if (activeBarrier) {
+      return { success: false, reason: 'Laser barrier active' };
+    }
+
     // Check robot collisions
     if (this.state.robots.some(r => r.id !== robot.id && PositionUtils.equals(r.position, newPosition))) {
       return { success: false, reason: 'Robot collision' };
     }
 
+    // Check pit traps
+    const openPit = this.state.board.pitTraps?.find(pit => 
+      PositionUtils.equals(pit.position, newPosition) && 
+      pit.openTurns.includes(this.state.turn)
+    );
+    if (openPit) {
+      // Robot falls in pit - respawn at starting position with coin penalty
+      robot.position = this.getStartingPosition(this.state.robots.indexOf(robot));
+      robot.coinsCollected = Math.max(0, robot.coinsCollected - 1);
+      return { success: true, newPosition: robot.position, reason: 'Fell in pit' };
+    }
+
     // Move robot
     robot.position = newPosition;
+
+    // Apply post-move effects
+    this.applyPostMoveEffects(robot);
 
     // Check for coin collection
     const coinIndex = this.state.board.coins.findIndex(coin => 
@@ -491,6 +712,77 @@ export class GameEngine {
       newPosition,
       coinCollected 
     };
+  }
+
+  private applyPostMoveEffects(robot: Robot): void {
+    // Conveyor belt effect
+    const conveyorBelt = this.state.board.conveyorBelts?.find(belt => 
+      PositionUtils.equals(belt.position, robot.position)
+    );
+    if (conveyorBelt) {
+      const delta = DirectionUtils.getMovementDelta(conveyorBelt.direction);
+      const pushedPosition: Position = {
+        x: robot.position.x + delta.x,
+        y: robot.position.y + delta.y
+      };
+      
+      // Only push if valid position
+      if (PositionUtils.isValid(pushedPosition, this.state.board.width, this.state.board.height) &&
+          !this.state.board.walls.some(wall => PositionUtils.equals(wall, pushedPosition)) &&
+          !this.state.robots.some(r => r.id !== robot.id && PositionUtils.equals(r.position, pushedPosition))) {
+        robot.position = pushedPosition;
+      }
+    }
+
+    // Rotation tile effect
+    const rotationTile = this.state.board.rotationTiles?.find(tile => 
+      PositionUtils.equals(tile.position, robot.position)
+    );
+    if (rotationTile) {
+      robot.facing = rotationTile.clockwise ? 
+        DirectionUtils.rotateRight(robot.facing) : 
+        DirectionUtils.rotateLeft(robot.facing);
+    }
+  }
+
+  private applyTurnStartEffects(): void {
+    // Push wall effects
+    this.state.board.pushWalls?.forEach(pushWall => {
+      if (pushWall.activeTurns.includes(this.state.turn)) {
+        const delta = DirectionUtils.getMovementDelta(pushWall.pushDirection);
+        
+        // Find robots adjacent to push wall
+        this.state.robots.forEach(robot => {
+          const distanceToWall = PositionUtils.distance(robot.position, pushWall.position);
+          if (distanceToWall === 1) {
+            const pushedPosition: Position = {
+              x: robot.position.x + delta.x,
+              y: robot.position.y + delta.y
+            };
+            
+            // Only push if valid position
+            if (PositionUtils.isValid(pushedPosition, this.state.board.width, this.state.board.height) &&
+                !this.state.board.walls.some(wall => PositionUtils.equals(wall, pushedPosition)) &&
+                !this.state.robots.some(r => r.id !== robot.id && PositionUtils.equals(r.position, pushedPosition))) {
+              robot.position = pushedPosition;
+            }
+          }
+        });
+      }
+    });
+
+    // Coin spawner effects
+    this.state.board.coinSpawners?.forEach(spawner => {
+      if (spawner.spawnTurns.includes(this.state.turn)) {
+        // Only spawn if position is empty
+        const isEmpty = !this.state.board.coins.some(coin => PositionUtils.equals(coin, spawner.position)) &&
+                       !this.state.robots.some(robot => PositionUtils.equals(robot.position, spawner.position));
+        
+        if (isEmpty) {
+          this.state.board.coins.push({ ...spawner.position });
+        }
+      }
+    });
   }
 
   private checkVictoryCondition(): string | null {

@@ -1,254 +1,208 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { gamesApi } from '../services/api';
-import { LoadingSpinner } from '../components/LoadingSpinner';
-import { ConfirmModal } from '../components/ConfirmModal';
-import { JoinGameButton } from '../components/JoinGameButton';
-import { Users, Clock, Trash2, Play } from 'lucide-react';
+import { Avatar } from '../components/Avatar';
+import { UserGamesList } from '../components/UserGamesList';
+import { NotificationSettings } from '../components/NotificationSettings';
+import { UserProfile } from '../types';
+import { usersApi } from '../services/api';
+import { Edit, Users, Trophy, Calendar, Lock, Unlock } from 'lucide-react';
 
 export function ProfilePage() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [deleteModal, setDeleteModal] = useState<{ gameId: string; gameName: string } | null>(null);
+  const { username } = useParams<{ username?: string }>();
+  const { user, updateProfile } = useAuth();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ displayName: '', bio: '', isPrivate: false });
 
-  const { data: createdGamesData, isLoading: isLoadingCreated } = useQuery({
-    queryKey: ['my-created-games'],
-    queryFn: () => gamesApi.getMyCreatedGames(),
-  });
+  const isOwnProfile = !username || username === user?.username;
+  const targetUsername = username || user?.username;
 
-  const { data: activeGamesData, isLoading: isLoadingActive } = useQuery({
-    queryKey: ['my-active-games'],
-    queryFn: () => gamesApi.getMyActiveGames(),
-  });
+  useEffect(() => {
+    if (targetUsername) {
+      fetchProfile();
+    }
+  }, [targetUsername]);
 
-  const { data: publicGamesData, isLoading: isLoadingPublic } = useQuery({
-    queryKey: ['public-games'],
-    queryFn: () => gamesApi.getPublicGames(),
-  });
-
-  const deleteGameMutation = useMutation({
-    mutationFn: (gameId: string) => gamesApi.deleteGame(gameId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-created-games'] });
-    },
-  });
-
-  const createdGames = createdGamesData?.data || [];
-  const activeGames = activeGamesData?.data || [];
-  const publicGames = publicGamesData?.data || [];
-
-  const handleDeleteGame = (gameId: string, gameName: string) => {
-    setDeleteModal({ gameId, gameName });
-  };
-
-  const confirmDelete = () => {
-    if (deleteModal) {
-      deleteGameMutation.mutate(deleteModal.gameId);
+  const fetchProfile = async () => {
+    try {
+      const response = await usersApi.getProfileByUsername(targetUsername!);
+      if (response.success) {
+        setProfile(response.data);
+        setEditForm({
+          displayName: response.data.displayName,
+          bio: response.data.bio || '',
+          isPrivate: response.data.isPrivate
+        });
+      }
+    } catch (error) {
+      console.error('Failed to fetch profile:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleSave = async () => {
+    try {
+      await updateProfile(editForm);
+      setProfile(prev => prev ? { ...prev, ...editForm } : null);
+      setEditing(false);
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-2xl font-bold text-gray-100 mb-4">Profile Not Found</h2>
+        <p className="text-gray-400">The user profile you're looking for doesn't exist or is private.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="card">
-        <h1 className="text-2xl font-bold text-gray-100 mb-6">Profile</h1>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-200">Username</label>
-            <p className="text-gray-100">{user?.username}</p>
+      <div className="bg-gray-800 rounded-lg shadow-lg p-6">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-6">
+          <div className="flex items-center space-x-4">
+            <Avatar displayName={profile.displayName} size="lg" />
+            <div>
+              <div className="flex items-center space-x-2">
+                <h1 className="text-2xl font-bold text-gray-100">{profile.displayName}</h1>
+                {profile.isPrivate && (
+                  <span title="Private Profile">
+                    <Lock className="w-5 h-5 text-gray-400" />
+                  </span>
+                )}
+              </div>
+              <p className="text-gray-400">@{profile.username}</p>
+              <p className="text-sm text-gray-500 flex items-center mt-1">
+                <Calendar className="w-4 h-4 mr-1" />
+                Joined {new Date(profile.createdAt).toLocaleDateString()}
+              </p>
+            </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-200">Display Name</label>
-            <p className="text-gray-100">{user?.displayName}</p>
+          
+          {isOwnProfile && (
+            <button
+              onClick={() => setEditing(!editing)}
+              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <Edit className="w-4 h-4" />
+              <span>{editing ? 'Cancel' : 'Edit Profile'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Bio Section */}
+        <div className="mb-6">
+          <h3 className="text-lg font-semibold text-gray-100 mb-2">About</h3>
+          {editing ? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">
+                  Display Name
+                </label>
+                <input
+                  type="text"
+                  value={editForm.displayName}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, displayName: e.target.value }))}
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">
+                  Bio
+                </label>
+                <textarea
+                  value={editForm.bio}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, bio: e.target.value }))}
+                  rows={3}
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Tell us about yourself..."
+                />
+              </div>
+              <div className="flex items-center space-x-3">
+                <label className="flex items-center space-x-2 text-gray-300">
+                  <input
+                    type="checkbox"
+                    checked={editForm.isPrivate}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, isPrivate: e.target.checked }))}
+                    className="rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="flex items-center space-x-1">
+                    {editForm.isPrivate ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+                    <span>Private Profile</span>
+                  </span>
+                </label>
+              </div>
+              <div className="flex space-x-3">
+                <button
+                  onClick={handleSave}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  Save Changes
+                </button>
+                <button
+                  onClick={() => setEditing(false)}
+                  className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-gray-300">
+              {profile.bio || (isOwnProfile ? 'Add a bio to tell others about yourself!' : 'No bio available.')}
+            </p>
+          )}
+        </div>
+
+        {/* Notification Settings - only for own profile */}
+        {isOwnProfile && (
+          <div className="mb-6">
+            <h3 className="text-lg font-semibold text-gray-100 mb-4">Notification Settings</h3>
+            <NotificationSettings />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-200">Email</label>
-            <p className="text-gray-100">{user?.email}</p>
+        )}
+
+        {/* Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-gray-700 rounded-lg p-4 text-center">
+            <Users className="w-8 h-8 text-blue-400 mx-auto mb-2" />
+            <div className="text-2xl font-bold text-gray-100">{profile.friendsCount}</div>
+            <div className="text-sm text-gray-400">Friends</div>
+          </div>
+          
+          <div className="bg-gray-700 rounded-lg p-4 text-center">
+            <Trophy className="w-8 h-8 text-yellow-400 mx-auto mb-2" />
+            <div className="text-2xl font-bold text-gray-100">{profile.gamesWon}</div>
+            <div className="text-sm text-gray-400">Games Won</div>
+          </div>
+          
+          <div className="bg-gray-700 rounded-lg p-4 text-center">
+            <div className="w-8 h-8 bg-green-400 rounded-full mx-auto mb-2 flex items-center justify-center">
+              <span className="text-gray-800 font-bold text-sm">G</span>
+            </div>
+            <div className="text-2xl font-bold text-gray-100">{profile.gamesPlayed}</div>
+            <div className="text-sm text-gray-400">Games Played</div>
           </div>
         </div>
       </div>
 
-      <div className="card">
-        <h2 className="text-xl font-bold text-gray-100 mb-4">Active Games</h2>
-        
-        {isLoadingActive ? (
-          <div className="flex justify-center py-8">
-            <LoadingSpinner size="lg" />
-          </div>
-        ) : activeGames.length > 0 ? (
-          <div className="space-y-4">
-            {activeGames.map((game: any) => (
-              <div key={game.id} className="border border-gray-700 rounded-lg p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 
-                      className="text-lg font-semibold text-gray-100 hover:text-primary-400 hover:underline cursor-pointer"
-                      onClick={() => navigate(`/game/${game.id}`)}
-                    >
-                      {game.name}
-                    </h3>
-                    <div className="flex items-center space-x-4 mt-2 text-sm text-gray-400">
-                      <div className="flex items-center space-x-1">
-                        <Users className="w-4 h-4" />
-                        <span>{game.currentPlayerCount}/{game.maxPlayers}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Clock className="w-4 h-4" />
-                        <span>{game.turnTimeLimit}h turns</span>
-                      </div>
-                      <span className="capitalize">{game.mode}</span>
-                      <span className="capitalize text-green-400">{game.status}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => navigate(`/game/${game.id}`)}
-                    className="btn-primary flex items-center space-x-2"
-                  >
-                    <Play className="w-4 h-4" />
-                    <span>Continue</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <p className="text-gray-300">No active games at the moment.</p>
-          </div>
-        )}
-      </div>
-
-      {/* Public Games */}
-      <div className="card">
-        <h2 className="text-xl font-bold text-gray-100 mb-4">Public Games</h2>
-        
-        {isLoadingPublic ? (
-          <div className="flex justify-center py-8">
-            <LoadingSpinner size="lg" />
-          </div>
-        ) : publicGames.length > 0 ? (
-          <div className="space-y-4">
-            {publicGames.map((game: any) => {
-              const isAlreadyJoined = game.players?.some((p: any) => p.userId === user?.id);
-              return (
-                <div key={game.id} className="border border-gray-700 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 
-                        className="text-lg font-semibold text-gray-100 hover:text-primary-400 hover:underline cursor-pointer"
-                        onClick={() => navigate(`/game/${game.id}`)}
-                      >
-                        {game.name}
-                      </h3>
-                      <div className="flex items-center space-x-4 mt-2 text-sm text-gray-400">
-                        <div className="flex items-center space-x-1">
-                          <Users className="w-4 h-4" />
-                          <span>{game.players?.length || 0}/{game.maxPlayers}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Clock className="w-4 h-4" />
-                          <span>{game.turnTimeLimit}h turns</span>
-                        </div>
-                        <span className="capitalize">{game.mode}</span>
-                        <span className="capitalize text-green-400">{game.status}</span>
-                      </div>
-                    </div>
-                    
-                    <div className="flex space-x-2">
-                      {user && <JoinGameButton game={game} user={user} />}
-                      {isAlreadyJoined && (
-                        <button
-                          onClick={() => navigate(`/game/${game.id}`)}
-                          className="btn-secondary flex items-center space-x-2"
-                        >
-                          <Play className="w-4 h-4" />
-                          <span>Continue</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <p className="text-gray-300">No public games available.</p>
-          </div>
-        )}
-      </div>
-
-      <div className="card">
-        <h2 className="text-xl font-bold text-gray-100 mb-4">My Created Games</h2>
-        
-        {isLoadingCreated ? (
-          <div className="flex justify-center py-8">
-            <LoadingSpinner size="lg" />
-          </div>
-        ) : createdGames.length > 0 ? (
-          <div className="space-y-4">
-            {createdGames.map((game: any) => (
-              <div key={game.id} className="border border-gray-700 rounded-lg p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 
-                      className="text-lg font-semibold text-gray-100 hover:text-primary-400 hover:underline cursor-pointer"
-                      onClick={() => navigate(`/game/${game.id}`)}
-                    >
-                      {game.name}
-                    </h3>
-                    <div className="flex items-center space-x-4 mt-2 text-sm text-gray-400">
-                      <div className="flex items-center space-x-1">
-                        <Users className="w-4 h-4" />
-                        <span>{game.players.length}/{game.maxPlayers}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Clock className="w-4 h-4" />
-                        <span>{game.turnTimeLimit}h turns</span>
-                      </div>
-                      <span className="capitalize">{game.mode}</span>
-                      <span className="capitalize">{game.status}</span>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    {game.status === 'lobby' && (
-                      <>
-                        {/* Join button handled by JoinGameButton component */}
-                        {user && <JoinGameButton game={game} user={user} />}
-                        <button
-                          onClick={() => handleDeleteGame(game.id, game.name)}
-                          disabled={deleteGameMutation.isPending}
-                          className="btn-danger flex items-center space-x-2"
-                        >
-                          {deleteGameMutation.isPending && <LoadingSpinner size="sm" />}
-                          <Trash2 className="w-4 h-4" />
-                          <span>Delete</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <p className="text-gray-300">You haven't created any games yet.</p>
-          </div>
-        )}
-      </div>
-
-      <ConfirmModal
-        isOpen={!!deleteModal}
-        onClose={() => setDeleteModal(null)}
-        onConfirm={confirmDelete}
-        title="Delete Game"
-        message={`Are you sure you want to delete "${deleteModal?.gameName}"? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
-      />
+      {/* Games List - only show for own profile */}
+      {isOwnProfile && <UserGamesList />}
     </div>
   );
 }

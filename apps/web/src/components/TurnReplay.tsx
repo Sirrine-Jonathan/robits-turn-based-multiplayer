@@ -12,6 +12,52 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
   const [isPlaying, setIsPlaying] = useState(true);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [currentMoveIndex, setCurrentMoveIndex] = useState(0);
+  // Apply turn-start effects (push walls, coin spawners)
+  const applyTurnStartEffects = (gameState: any, currentTurn: number) => {
+    const board = gameState.board;
+    
+    // Push wall effects
+    board.pushWalls?.forEach((pushWall: any) => {
+      if (pushWall.activeTurns.includes(currentTurn)) {
+        const directions = [{x: 0, y: -1}, {x: 1, y: 0}, {x: 0, y: 1}, {x: -1, y: 0}];
+        const delta = directions[pushWall.pushDirection];
+        
+        // Find robots adjacent to push wall
+        gameState.robots.forEach((robot: any) => {
+          const distance = Math.abs(robot.position.x - pushWall.position.x) + 
+                          Math.abs(robot.position.y - pushWall.position.y);
+          if (distance === 1) {
+            const pushedX = robot.position.x + delta.x;
+            const pushedY = robot.position.y + delta.y;
+            
+            // Only push if valid position
+            if (pushedX >= 0 && pushedX < board.width && pushedY >= 0 && pushedY < board.height &&
+                !board.walls.some((wall: any) => wall.x === pushedX && wall.y === pushedY) &&
+                !gameState.robots.some((r: any) => r.id !== robot.id && r.position.x === pushedX && r.position.y === pushedY)) {
+              robot.position.x = pushedX;
+              robot.position.y = pushedY;
+              console.log('💥 Push wall moved robot to:', {x: pushedX, y: pushedY});
+            }
+          }
+        });
+      }
+    });
+
+    // Coin spawner effects
+    board.coinSpawners?.forEach((spawner: any) => {
+      if (spawner.spawnTurns.includes(currentTurn)) {
+        // Only spawn if position is empty
+        const isEmpty = !board.coins.some((coin: any) => coin.x === spawner.position.x && coin.y === spawner.position.y) &&
+                       !gameState.robots.some((robot: any) => robot.position.x === spawner.position.x && robot.position.y === spawner.position.y);
+        
+        if (isEmpty) {
+          board.coins.push({ x: spawner.position.x, y: spawner.position.y });
+          console.log('🪙 Coin spawner created coin at:', spawner.position);
+        }
+      }
+    });
+  };
+
   const [hasCompleted, setHasCompleted] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   
@@ -36,6 +82,9 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
         initialState.board = JSON.parse(JSON.stringify(executionHistory.preExecutionState.board));
         console.log('🪙 Restored pre-execution board state with coins:', initialState.board.coins?.length || 0);
       }
+      
+      // Apply turn-start effects (push walls, coin spawners)
+      applyTurnStartEffects(initialState, executionHistory.turn || 1);
       
       return initialState;
     }
@@ -140,6 +189,18 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
         return; // Don't animate moves into walls
       }
 
+      // Check for laser barrier collision
+      const currentTurn = executionHistory.turn || 1;
+      const activeBarrier = replayGameState.board.laserBarriers?.find((barrier: any) => 
+        barrier.position.x === endPos.x && barrier.position.y === endPos.y && 
+        barrier.activeTurns.includes(currentTurn)
+      );
+      
+      if (activeBarrier) {
+        console.log('⚡ Move blocked by laser barrier at:', endPos);
+        return; // Don't animate moves into active laser barriers
+      }
+
       // Check for robot collision
       const hasRobotCollision = replayGameState.robots.some((r: any) => 
         r.playerId !== playerId && r.position.x === endPos.x && r.position.y === endPos.y
@@ -176,6 +237,9 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
               animRobot.coinsCollected = (animRobot.coinsCollected || 0) + 1;
               console.log('🪙 Coin collected at:', { x: finalX, y: finalY });
             }
+            
+            // Apply post-move element effects
+            applyElementEffects(newState, animRobot, finalX, finalY);
             
             // Ensure final position is exact integers
             animRobot.position.x = finalX;
@@ -279,6 +343,58 @@ export function TurnReplay({ executionHistory, currentGameState, onReplayComplet
     }
     
     return newState;
+  };
+
+  // Apply game element effects after robot movement
+  const applyElementEffects = (gameState: any, robot: any, x: number, y: number) => {
+    const board = gameState.board;
+    const currentTurn = executionHistory.turn || 1;
+    
+    // Conveyor belt effect
+    const conveyorBelt = board.conveyorBelts?.find((belt: any) => 
+      belt.position.x === x && belt.position.y === y
+    );
+    if (conveyorBelt) {
+      const directions = [{x: 0, y: -1}, {x: 1, y: 0}, {x: 0, y: 1}, {x: -1, y: 0}];
+      const delta = directions[conveyorBelt.direction];
+      const pushedX = x + delta.x;
+      const pushedY = y + delta.y;
+      
+      // Only push if valid position
+      if (pushedX >= 0 && pushedX < board.width && pushedY >= 0 && pushedY < board.height &&
+          !board.walls.some((wall: any) => wall.x === pushedX && wall.y === pushedY) &&
+          !gameState.robots.some((r: any) => r.id !== robot.id && r.position.x === pushedX && r.position.y === pushedY)) {
+        robot.position.x = pushedX;
+        robot.position.y = pushedY;
+        console.log('🔄 Conveyor belt pushed robot to:', {x: pushedX, y: pushedY});
+      }
+    }
+
+    // Rotation tile effect
+    const rotationTile = board.rotationTiles?.find((tile: any) => 
+      tile.position.x === x && tile.position.y === y
+    );
+    if (rotationTile) {
+      robot.facing = rotationTile.clockwise ? 
+        (robot.facing + 1) % 4 : 
+        (robot.facing + 3) % 4;
+      console.log('🔄 Rotation tile rotated robot to facing:', robot.facing);
+    }
+
+    // Pit trap effect
+    const pitTrap = board.pitTraps?.find((trap: any) => 
+      trap.position.x === x && trap.position.y === y && trap.openTurns.includes(currentTurn)
+    );
+    if (pitTrap) {
+      // Robot falls in pit - respawn at edge with coin penalty
+      const edgePositions = [
+        {x: 1, y: 1}, {x: board.width-2, y: 1}, 
+        {x: board.width-2, y: board.height-2}, {x: 1, y: board.height-2}
+      ];
+      robot.position = edgePositions[Math.floor(Math.random() * edgePositions.length)];
+      robot.coinsCollected = Math.max(0, robot.coinsCollected - 1);
+      console.log('💀 Robot fell in pit, respawned at:', robot.position);
+    }
   };
 
   const currentPlayer = playerMoves[currentPlayerIndex];

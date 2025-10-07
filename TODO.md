@@ -6,7 +6,9 @@ Let's focus on defects first. Mark it as complete only when
 Jon has told you that it is complete. Non are currently complete.
 Start by giving each defect/feature lacking a title a one or two word title.
 Don't do any manual testing (Jon will do that).
+DO NOT start the game server or run any non terminating process that will block your own.
 The game is already running on http://localhost:5173
+DO NOT run `Reading directory: . with maximum depth of 2` as you will read all of node_modules and overflow your context.
 
 ## Defects to resolve
 - ✅ **Duplicate Key** - Seeing this in server output after running `npm run dev`: COMPLETED
@@ -21,7 +23,8 @@ The game is already running on http://localhost:5173
 - ✅ **Robot Clash** - Robots/Players should not be able to occupy the same tile/square. If a robot tries to move to an occupied square, that move to do so should be skipped (much like moves attempting to move into walls/walled off tiles): COMPLETED - Added robot collision detection to TurnReplay animation that prevents robots from moving into tiles occupied by other robots
 - ✅ **Hide board** - Before a game, the game board should be hidden. Still display the canvas, but just display some sort of animation. Use p5 and make something pleasing to look at. Then when the game actually starts (or is active), render the game. The game should also be rendered after the game is completed so players can see the final state: COMPLETED - Created PreGameAnimation component with p5.js that displays a pleasing particle animation with pulsing circles and rotating rings during lobby phase, GameBoard is shown when game is active or completed
 - ✅ **Player spawn** - Players are consistently spawning in the same location based on the order in which they join. They should spawn randomly along the perimeter of the board always facing towards the center of the board: COMPLETED - Modified getStartingPosition method to randomly select from all available perimeter positions (excluding corners to avoid clustering) and filter out already occupied positions, ensuring random spawn locations while maintaining center-facing direction
-- **Action Cards** - The cards/buttons for "Create Game", "Browse Games", "Friends", and "Profile" on the home page ("/") are not equal height. Let's fix that.
+- ✅ **Action Cards** - The cards/buttons for "Create Game", "Browse Games", "Friends", and "Profile" on the home page ("/") are not equal height. Let's fix that: COMPLETED - Added h-full and flex flex-col classes to ensure consistent card heights with flex-grow on description text
+- ✅ **Duplicate Animation** - Seeing two #defaultCanvas0 pregame animation elements. Rethink how this is displayed. Ask, why don't we have this same problem with the game canvas?: COMPLETED - Replaced p5.js with native HTML5 canvas and requestAnimationFrame to eliminate side effects that caused duplicate rendering in React.StrictMode. The GameBoard doesn't have this issue because it uses regular HTML5 canvas, not p5.js which has lifecycle management conflicts with React.
 
 ## Features to implement
 - ✅ **Player Highlight** - Can this list of players indicate the current player in some way? Maybe with a gold border around the player who the user is? Other players should have a transparent border so that the heights remain the same: COMPLETED - Added gold border (border-yellow-400) around the current user's player card in the player list, with transparent borders for other players to maintain consistent heights
@@ -30,11 +33,13 @@ The game is already running on http://localhost:5173
 - ✅ **Coin Count** - Show the number of coins each player has in the player list where it shows sho is locked in: COMPLETED - Added coin count display with coin emoji next to player names in the player list
 - ✅ **Open Graph** - Add open graph (og) meta tags and assets (using app color schema, title, description, and icon) so that the sharing of the site link looks goooood: COMPLETED - Added comprehensive Open Graph and Twitter Card meta tags to index.html with proper title, description, image, and social media sharing optimization
 - ✅ **PWA** - Make the app into a PWA: COMPLETED - Implemented complete PWA with service worker for offline caching, install prompt functionality, updated manifest.json with proper icons, and InstallButton component integrated into the UI
+- ✅ **Game List** - Make a component to show a users games with tabs/filters for Playing, Finished, Joined (not started yet), Created, Invited. All games should have a title that is a link to the game. Show actions like "Accept", "Join", "Leave" (only for joined games that haven't started), and status for games like (playing, waiting, finished). Current games or those with status 'playing' should show the state like how many have their moves locked in, what turn it is, etc. Show this component on the profile page and on the home page: COMPLETED
+- ✅ **Game Knowledge** - Ensure users are aware of all game elements, what they do, how they look on the board what turns effects are enabled or whatever they need to know about the game element effects. Ensure users can know the specifics of these things on the game page. Update the "How to play" on the home page so it is comprehensive: COMPLETED
 
 ## Phase 2 Features (From Project Plans)
 - **Friends System** - Implement complete friends system with add/remove/block functionality, friend requests requiring approval, display friends on profile.
 - **Game Invitations** - Allow players to invite friends to games, with different visibility modes (public, private, open-invite)  
-- **Push Notifications** - Implement Firebase Cloud Messaging for friend requests, game invites, move deadlines, turn completion, and game end notifications
+- ✅ **Push Notifications** - Implement Firebase Cloud Messaging for friend requests, game invites, move deadlines, turn completion, and game end notifications: COMPLETED - Implemented comprehensive push notification system with service worker, VAPID keys, notification templates for all game events, user settings component, and background turn reminder service
 - **Game Replay System** - Allow players to replay past games turn by turn, move by move from their profile
 - **Player Statistics** - Track and display games won/tied/lost, games played, with public/private visibility settings
 - **Leaderboards** - Global and friends-only leaderboards based on player statistics
@@ -43,9 +48,9 @@ The game is already running on http://localhost:5173
 - **Player Search** - Search for other players by username to send friend requests, players should be able to set themselves as private/public
 - **Turn Timers** - Configurable turn deadlines (1 hour, 1 day, 3 days, 1 week) with automatic turn skipping
 - **Game Configuration** - Host-configurable board size, element density (walls, coins), max players, turn time limits
-- **PWA Implementation** - Convert to Progressive Web App with offline capability and mobile app installation
+- ✅ **PWA Implementation** - Convert to Progressive Web App with offline capability and mobile app installation: COMPLETED
 - **OAuth Authentication** - Add Google, Discord, and Facebook OAuth login options alongside email/password
-- **Password Recovery** - Implement "forgot password" functionality with email-based reset
+- ✅ **Password Recovery** - Implement "forgot password" functionality with email-based reset: COMPLETED - Added forgot password and reset password endpoints, email service, frontend pages with proper validation, and database fields for reset tokens
 
 ## Phase 3 Advanced Features (Future)
 - **Real-time Game Mode** - Add socket.io-based real-time games alongside turn-based mode, sharing the same game engine
@@ -59,6 +64,7 @@ The game is already running on http://localhost:5173
 - **Game Categories/Tags** - Categorize games by configuration type for better discovery
 
 ## Technical Debt & Infrastructure
+- **Get it on Github** - https://github.com/Sirrine-Jonathan
 - **Database Migration** - Set up PostgreSQL database and complete Prisma schema implementation
 - **Testing Suite** - Implement comprehensive unit tests (Vitest) and E2E tests (Playwright) with MSW mocking
 - **CI/CD Pipeline** - Set up GitHub Actions for testing, coverage, and deployment
@@ -68,8 +74,6 @@ The game is already running on http://localhost:5173
 - **Error Monitoring** - Set up error tracking and performance monitoring for production
 - **Documentation** - Complete API documentation and user help system
 
-## Core Game Mechanics (Priority Focus)
-
 ### New Game Elements
 - **Conveyor Belts** - Moving tiles that push robots in a specific direction after their move completes. Should have visual arrows showing direction. Robots get pushed even if they don't move that turn.
 - **Push Walls** - Walls that activate on specific turns (or every N turns) and push any robot on adjacent tiles away from the wall. Should have visual indicators showing push direction and timing.
@@ -77,45 +81,20 @@ The game is already running on http://localhost:5173
 - **Teleporters** - Paired tiles that instantly transport robots between them. Step on one, appear on the other. Could have cooldown periods.
 - **Laser Barriers** - Temporary walls that turn on/off in patterns. Block movement when active, allow passage when inactive. Visual indicators show on/off state.
 - **Coin Spawners** - Special tiles that generate new coins periodically (every 3-5 turns). Adds dynamic resource management.
-- **Speed Boosters** - Tiles that give robots an extra move command for that turn when stepped on. One-time use or cooldown-based.
 - **Rotation Tiles** - Tiles that automatically rotate robots clockwise or counter-clockwise when stepped on, regardless of their programmed moves.
-
-### Enhanced Wall System  
-- **Destructible Walls** - Walls that break after being hit by robots N times. Visual damage states showing cracks.
-- **Moving Walls** - Walls that slide across the board in patterns, creating dynamic obstacles.
-- **One-Way Walls** - Walls that block movement from one direction but allow passage from the other.
-- **Timed Walls** - Walls that appear/disappear on specific turns or in cycles.
+- **Gravity shift button** - Board-wide effects like "gravity shift" that affects all movement for a turn.
 
 ### Advanced Game Mechanics
 - **Robot Abilities** - Each robot gets one special ability per game: extra move, jump over obstacles, push other robots, etc.
-- **Environmental Hazards** - Board-wide effects like "gravity shift" that affects all movement for a turn.
-- **Power-ups** - Collectible items that grant temporary abilities: shield (immune to pushes), magnet (attract nearby coins), ghost (pass through walls for one turn).
-- **Multi-level Victory** - Instead of just 3 coins, require different combinations: 3 coins + visit center tile, or 5 coins total, or collect specific colored coins.
-- **Robot Interactions** - Allow robots to push each other, or "tag" other robots to steal coins.
 
 ### Game Balance & Strategy
-- **Command Variety** - Add new robot commands: "Wait" (skip turn), "Jump" (leap over one obstacle), "Push" (shove adjacent robot).
+- **Command Variety** - Add new robot commands: "Wait" (skip turn), "Push" (shove adjacent robot).
 - **Turn Prediction** - Show players a "ghost" preview of where their robot will be after their programmed moves (without showing other players).
-- **Undo Last Move** - Allow players to undo their last programmed command before locking in.
-- **Move Validation** - Show visual feedback when programming invalid moves (red highlight for blocked paths).
-- **Board Hazard Preview** - Show which hazards will activate on the next turn with visual indicators.
 
 ### Visual & UX Improvements
 - **Animation Polish** - Smooth robot movement, wall destruction effects, conveyor belt animations, pit opening sequences.
 - **Sound Effects** - Robot movement sounds, coin collection, wall collisions, hazard activations.
 - **Particle Effects** - Sparks when robots hit walls, dust clouds from pit traps, energy effects from power-ups.
 - **Board Themes** - Different visual themes: Industrial, Space Station, Medieval Castle, Cyber Grid.
-- **Robot Customization** - Let players choose robot appearance/color (within game, not global).
-
-### Game Modes & Variants
-- **Survival Mode** - Board gets more dangerous each turn, last robot standing wins.
-- **Race Mode** - First to reach the opposite corner wins, no coins required.
-- **King of the Hill** - Control the center tile for 3 consecutive turns to win.
-- **Capture the Flag** - Teams try to bring opponent's flag to their base.
-- **Elimination** - Robots that fall in pits are out permanently, last robot wins.
-
-### Difficulty & Progression
-- **Dynamic Difficulty** - Board complexity scales with player skill/experience.
-- **Tutorial Mode** - Step-by-step introduction to each game element with guided practice.
-- **Challenge Scenarios** - Pre-built puzzle-like boards that teach specific strategies.
-- **Daily Challenges** - Special board configurations that change daily with leaderboards.
+- **Robot Customization** - Let players choose robot appearance/color (within game, not global), Ensure each robot is unique so as to not confuse players,
+Start with simple color customization

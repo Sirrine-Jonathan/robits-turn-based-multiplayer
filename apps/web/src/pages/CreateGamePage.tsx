@@ -25,7 +25,7 @@ export function CreateGamePage() {
     defaultValues: {
       name: '',
       mode: GameMode.TurnBased,
-      visibility: GameVisibility.Private,
+      visibility: GameVisibility.Public,
       boardSize: GAME_CONSTANTS.DEFAULT_BOARD_SIZE,
       maxPlayers: 4,
       turnTimeLimit: GAME_CONSTANTS.DEFAULT_TURN_TIME_LIMIT,
@@ -142,9 +142,9 @@ export function CreateGamePage() {
               Game Visibility
             </label>
             <select {...register('visibility')} className="input">
-              <option value={GameVisibility.Private}>Private (Invite only)</option>
               <option value={GameVisibility.Public}>Public (Anyone can join)</option>
               <option value={GameVisibility.OpenInvite}>Open Invite (Invited players can invite others)</option>
+              <option value={GameVisibility.Private}>Private (Invite only)</option>
             </select>
           </div>
 

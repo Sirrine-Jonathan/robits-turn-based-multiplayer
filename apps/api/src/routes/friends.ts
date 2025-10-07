@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { body, validationResult } from 'express-validator';
 import { prisma } from '@robits/database';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { sendPushNotification, NotificationTemplates } from '../services/pushNotifications';
 
 const router = Router();
 
@@ -154,6 +155,12 @@ router.post('/request', authenticateToken, [
       }
     });
 
+    // Send push notification
+    await sendPushNotification(
+      targetUserId, 
+      NotificationTemplates.friendRequest(friendship.requester.displayName)
+    );
+
     res.status(201).json({
       success: true,
       data: friendship
@@ -213,8 +220,19 @@ router.post('/accept', authenticateToken, [
     // Accept the friendship
     const updatedFriendship = await prisma.friendship.update({
       where: { id: friendshipId },
-      data: { status: 'accepted' }
+      data: { status: 'accepted' },
+      include: {
+        addressee: {
+          select: { id: true, username: true, displayName: true, avatarUrl: true }
+        }
+      }
     });
+
+    // Send push notification to requester
+    await sendPushNotification(
+      friendship.requester.id,
+      NotificationTemplates.friendAccepted(updatedFriendship.addressee.displayName)
+    );
 
     res.json({
       success: true,

@@ -31,12 +31,58 @@ export interface Robot {
   coinsCollected: number;
 }
 
+export enum GameElementType {
+  ConveyorBelt = 'conveyor_belt',
+  PushWall = 'push_wall',
+  PitTrap = 'pit_trap',
+  LaserBarrier = 'laser_barrier',
+  CoinSpawner = 'coin_spawner',
+  RotationTile = 'rotation_tile'
+}
+
+export interface ConveyorBelt {
+  position: Position;
+  direction: Direction;
+}
+
+export interface PushWall {
+  position: Position;
+  pushDirection: Direction;
+  activeTurns: number[];
+}
+
+export interface PitTrap {
+  position: Position;
+  openTurns: number[];
+}
+
+export interface LaserBarrier {
+  position: Position;
+  activeTurns: number[];
+}
+
+export interface CoinSpawner {
+  position: Position;
+  spawnTurns: number[];
+}
+
+export interface RotationTile {
+  position: Position;
+  clockwise: boolean;
+}
+
 export interface Board {
   width: number;
   height: number;
   coins: Position[];
   safeZone: Position;
   walls: Position[];
+  conveyorBelts?: ConveyorBelt[];
+  pushWalls?: PushWall[];
+  pitTraps?: PitTrap[];
+  laserBarriers?: LaserBarrier[];
+  coinSpawners?: CoinSpawner[];
+  rotationTiles?: RotationTile[];
 }
 
 export enum GameMode {
@@ -115,6 +161,21 @@ export interface AuthUser {
   username: string;
   displayName: string;
   avatarUrl?: string;
+  bio?: string;
+  isPrivate: boolean;
+}
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string;
+  bio?: string;
+  isPrivate: boolean;
+  friendsCount: number;
+  gamesPlayed: number;
+  gamesWon: number;
+  createdAt: Date;
 }
 
 export interface LoginRequest {
@@ -158,7 +219,7 @@ export const GAME_CONSTANTS = {
   ANIMATION_DURATION: 400,
   STEP_DELAY: 800,
   
-  DEFAULT_TURN_TIME_LIMIT: 24,
+  DEFAULT_TURN_TIME_LIMIT: 1,
   TURN_TIME_PRESETS: [1, 24, 72, 168],
   
   BOARD_SIZE_OPTIONS: [15, 20, 25, 30],

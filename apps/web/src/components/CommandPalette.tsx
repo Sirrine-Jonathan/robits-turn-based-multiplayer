@@ -1,5 +1,5 @@
 import React from 'react';
-import { Command, CommandType, GameUtils } from '../types';
+import { Command, CommandType } from '../types';
 import { ArrowUp, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
 
 interface CommandPaletteProps {
@@ -20,7 +20,7 @@ export function CommandPalette({
   const commands = [
     {
       type: CommandType.MoveForward,
-      label: 'Move Forward',
+      label: 'Forward',
       icon: ArrowUp,
       color: 'bg-blue-500 hover:bg-blue-600',
     },
@@ -40,6 +40,12 @@ export function CommandPalette({
 
   const canAddCommand = program.length < 7;
 
+  function getColor(index: number) {
+    if (program[index] && commands) {
+      return commands.find(c => c && c.type === program[index].type)?.color || 'bg-gray-700';
+    }
+  }
+
   return (
     <div className="card">
       <div className="flex items-center justify-between mb-4">
@@ -54,24 +60,6 @@ export function CommandPalette({
         </button>
       </div>
 
-      {/* Command Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-        {commands.map((cmd) => {
-          const Icon = cmd.icon;
-          return (
-            <button
-              key={cmd.type}
-              onClick={() => onAddCommand(cmd.type)}
-              disabled={disabled || !canAddCommand}
-              className={`${cmd.color} text-white p-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center space-y-2`}
-            >
-              <Icon className="w-6 h-6" />
-              <span className="text-sm font-medium">{cmd.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Program Display */}
       <div>
         <div className="flex items-center justify-between mb-2">
@@ -83,14 +71,14 @@ export function CommandPalette({
               <div
                 key={index}
                 className={`w-3 h-3 rounded-full ${
-                  index < program.length ? 'bg-gray-7000' : 'bg-gray-200'
+                  index < program.length ? getColor(index) : 'bg-gray-200'
                 }`}
               />
             ))}
           </div>
         </div>
 
-        <div className="min-h-[60px] bg-gray-50 rounded-lg p-3 border-2 border-dashed border-gray-600">
+        <div className="min-h-[60px] bg-gray-50 rounded-lg p-3 border-2 border-dashed border-gray-600  mb-6">
           {program.length === 0 ? (
             <p className="text-gray-300 text-sm text-center py-4">
               Add commands to program your robot
@@ -105,11 +93,11 @@ export function CommandPalette({
                 return (
                   <div
                     key={command.id}
-                    className="flex items-center space-x-2 bg-white rounded-lg px-3 py-2 border border-gray-600 group"
+                    className={`flex items-center justify-stretch space-x-2 ${getColor(index)} rounded-lg px-3 py-2 border group w-full`}
                   >
-                    <span className="text-xs text-gray-300">{index + 1}</span>
-                    <Icon className="w-4 h-4 text-gray-300" />
-                    <span className="text-sm text-gray-200">{cmd.label}</span>
+                    <span className="text-xs text-white">{index + 1}</span>
+                    <Icon className="w-4 h-4 text-white" />
+                    <span className="text-sm text-white">{cmd.label}</span>
                     <button
                       onClick={() => onRemoveCommand(index)}
                       disabled={disabled}
@@ -122,6 +110,24 @@ export function CommandPalette({
               })}
             </div>
           )}
+        </div>
+
+        {/* Command Buttons */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {commands.map((cmd) => {
+            const Icon = cmd.icon;
+            return (
+              <button
+                key={cmd.type}
+                onClick={() => onAddCommand(cmd.type)}
+                disabled={disabled || !canAddCommand}
+                className={`${cmd.color} text-white p-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center space-y-2`}
+              >
+                <Icon className="w-6 h-6" />
+                <span className="text-sm font-medium">{cmd.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

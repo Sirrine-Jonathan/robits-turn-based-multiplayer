@@ -30,12 +30,90 @@ export interface Robot {
   coinsCollected: number;
 }
 
+export enum GameElementType {
+  ConveyorBelt = 'conveyor_belt',
+  PushWall = 'push_wall',
+  PitTrap = 'pit_trap',
+  LaserBarrier = 'laser_barrier',
+  CoinSpawner = 'coin_spawner',
+  RotationTile = 'rotation_tile'
+}
+
+export interface ConveyorBelt {
+  position: Position;
+  direction: Direction;
+}
+
+export interface PushWall {
+  position: Position;
+  pushDirection: Direction;
+  activeTurns: number[]; // Which turns it activates
+}
+
+export interface PitTrap {
+  position: Position;
+  openTurns: number[]; // Which turns it's open
+}
+
+export interface LaserBarrier {
+  position: Position;
+  activeTurns: number[]; // Which turns it blocks movement
+}
+
+export interface CoinSpawner {
+  position: Position;
+  spawnTurns: number[]; // Which turns it spawns coins
+}
+
+export interface RotationTile {
+  position: Position;
+  clockwise: boolean; // true = clockwise, false = counter-clockwise
+}
+
 export interface Board {
   width: number;
   height: number;
   coins: Position[];
   safeZone: Position;
   walls: Position[];
+  conveyorBelts: ConveyorBelt[];
+  pushWalls: PushWall[];
+  pitTraps: PitTrap[];
+  laserBarriers: LaserBarrier[];
+  coinSpawners: CoinSpawner[];
+  rotationTiles: RotationTile[];
+}
+
+export interface ConveyorBelt {
+  position: Position;
+  direction: Direction;
+}
+
+export interface PushWall {
+  position: Position;
+  pushDirection: Direction;
+  activeTurns: number[];
+}
+
+export interface PitTrap {
+  position: Position;
+  openTurns: number[];
+}
+
+export interface LaserBarrier {
+  position: Position;
+  direction: Direction;
+  activeTurns: number[];
+}
+
+export interface CoinSpawner {
+  position: Position;
+  spawnTurns: number[];
+}
+
+export interface RotationTile {
+  position: Position;
+  clockwise: boolean;
 }
 
 // Enhanced types for persistent version

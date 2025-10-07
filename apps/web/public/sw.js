@@ -52,3 +52,64 @@ self.addEventListener('activate', (event) => {
     })
   );
 });
+
+// Push event - handle push notifications
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+
+  const data = event.data.json();
+  const options = {
+    body: data.body,
+    icon: '/icons/android-chrome-192x192.png',
+    badge: '/icons/android-chrome-192x192.png',
+    data: data.data || {},
+    actions: data.actions || [],
+    requireInteraction: data.requireInteraction || false,
+    tag: data.tag || 'robits-notification'
+  };
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, options)
+  );
+});
+
+// Notification click event - handle notification interactions
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const data = event.notification.data;
+  let url = '/';
+
+  // Route based on notification type
+  switch (data.type) {
+    case 'friend_request':
+      url = '/friends';
+      break;
+    case 'game_invite':
+      url = data.gameId ? `/game/${data.gameId}` : '/';
+      break;
+    case 'turn_reminder':
+    case 'turn_complete':
+    case 'game_start':
+    case 'game_end':
+      url = data.gameId ? `/game/${data.gameId}` : '/';
+      break;
+    default:
+      url = '/';
+  }
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window' }).then((clientList) => {
+      // Check if there's already a window open
+      for (const client of clientList) {
+        if (client.url.includes(url) && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      // Open new window if none found
+      if (clients.openWindow) {
+        return clients.openWindow(url);
+      }
+    })
+  );
+});

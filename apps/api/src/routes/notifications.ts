@@ -81,4 +81,46 @@ router.put('/read-all', authenticateToken, async (req: AuthRequest, res: Respons
   }
 });
 
+// Update push subscription
+router.post('/push-subscription', authenticateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!.id;
+    const { subscription } = req.body;
+
+    if (subscription) {
+      // Add or update subscription
+      await prisma.pushSubscription.upsert({
+        where: {
+          userId_endpoint: {
+            userId,
+            endpoint: subscription.endpoint
+          }
+        },
+        update: {
+          p256dh: subscription.keys.p256dh,
+          auth: subscription.keys.auth
+        },
+        create: {
+          userId,
+          endpoint: subscription.endpoint,
+          p256dh: subscription.keys.p256dh,
+          auth: subscription.keys.auth
+        }
+      });
+    } else {
+      // Remove all subscriptions for user
+      await prisma.pushSubscription.deleteMany({
+        where: { userId }
+      });
+    }
+
+    res.json({
+      success: true,
+      message: subscription ? 'Push subscription updated' : 'Push subscription removed'
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export { router as notificationRoutes };
