@@ -1,6 +1,6 @@
 {
   "name": "robits-persistent",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn-based multiplayer robot programming game with persistent state",
   "main": "dist/server/index.js",
   "scripts": {
@@ -12,7 +12,7 @@
     "build:client": "cd apps/web && npm install && npm run build",
     "start": "node apps/api/dist/index.js",
     "postbuild": "cp -r apps/web/dist apps/api/dist/public",
-    "heroku-postbuild": "node scripts/prepare-heroku.js && cd apps/web && npm install && npm run build && cd ../.. && npm run build:server && cp -r apps/web/dist apps/api/dist/public",
+    "heroku-postbuild": "node scripts/prepare-heroku.js && npm run build:server && cp -r apps/web/dist apps/api/dist/public",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
