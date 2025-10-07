@@ -65,11 +65,18 @@ app.use('/api/notifications', notificationRoutes);
 // Serve static files in production
 if (process.env.NODE_ENV === 'production') {
   const publicPath = path.join(__dirname, 'public');
-  console.log('📁 Static files path:', publicPath);
-  console.log('📁 Directory exists:', require('fs').existsSync(publicPath));
-  if (require('fs').existsSync(publicPath)) {
-    console.log('📁 Contents:', require('fs').readdirSync(publicPath));
-  }
+  
+  // Explicit handler for JS files to ensure correct MIME type
+  app.get('/assets/*.js', (req, res) => {
+    const filePath = path.join(publicPath, req.path);
+    console.log('🔍 JS file requested:', req.path, 'exists:', require('fs').existsSync(filePath));
+    if (require('fs').existsSync(filePath)) {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.sendFile(filePath);
+    } else {
+      res.status(404).send('JS file not found: ' + req.path);
+    }
+  });
   
   app.use(express.static(publicPath, {
     setHeaders: (res, path) => {
