@@ -103,8 +103,11 @@ router.post('/login', [
   body('password').notEmpty()
 ], async (req: Request, res: Response, next: NextFunction) => {
   try {
+    console.log('🔐 Login attempt:', { email: req.body.email, hasPassword: !!req.body.password });
+    
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.log('❌ Validation errors:', errors.array());
       return res.status(400).json({
         success: false,
         error: 'Validation failed',
@@ -128,7 +131,10 @@ router.post('/login', [
       }
     });
 
+    console.log('👤 User lookup:', { email, found: !!user, hasPasswordHash: !!user?.passwordHash });
+
     if (!user || !user.passwordHash) {
+      console.log('❌ User not found or no password hash');
       return res.status(401).json({
         success: false,
         error: 'Invalid credentials'
@@ -137,12 +143,17 @@ router.post('/login', [
 
     // Verify password
     const isValidPassword = await bcrypt.compare(password, user.passwordHash);
+    console.log('🔑 Password check:', { isValid: isValidPassword });
+    
     if (!isValidPassword) {
+      console.log('❌ Invalid password');
       return res.status(401).json({
         success: false,
         error: 'Invalid credentials'
       });
     }
+
+    console.log('✅ Login successful for:', user.email);
 
     // Generate JWT
     const token = jwt.sign(
