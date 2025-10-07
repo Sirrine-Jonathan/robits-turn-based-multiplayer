@@ -13,6 +13,7 @@
     "start": "node apps/api/dist/index.js",
     "postbuild": "cp -r apps/web/dist apps/api/dist/public",
     "heroku-postbuild": "node scripts/prepare-heroku.js && npm run build:server && cp -r apps/web/dist apps/api/dist/public",
+    "prepare": "husky install",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
@@ -23,10 +24,12 @@
     "db:studio": "cd packages/database && npx prisma studio",
     "lint": "eslint . --ext .ts,.tsx",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
+    "deploy": "./deploy.sh",
     "format": "prettier --write .",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
+    "@prisma/client": "^5.0.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.0.0",
@@ -37,8 +40,7 @@
     "helmet": "^7.0.0",
     "jsonwebtoken": "^9.0.0",
     "socket.io": "^4.7.0",
-    "web-push": "^3.6.7",
-    "@prisma/client": "^5.0.0"
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.40.0",
@@ -56,7 +58,7 @@
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-react": "^7.33.0",
     "eslint-plugin-react-hooks": "^4.6.0",
-    "husky": "^8.0.0",
+    "husky": "^8.0.3",
     "lint-staged": "^15.0.0",
     "nodemon": "^3.0.0",
     "prettier": "^3.0.0",

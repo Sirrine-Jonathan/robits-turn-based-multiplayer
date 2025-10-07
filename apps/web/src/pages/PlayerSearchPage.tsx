@@ -100,7 +100,7 @@ export function PlayerSearchPage() {
           {searchResults.map((player) => (
             <div
               key={player.id}
-              className="flex items-center justify-between p-4 bg-gray-700 rounded-lg hover:bg-gray-650 transition-colors"
+              className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-gray-700 rounded-lg hover:bg-gray-650 transition-colors space-y-4 sm:space-y-0"
             >
               <div className="flex items-center space-x-4">
                 <Avatar displayName={player.displayName} avatarUrl={player.avatarUrl} />
@@ -118,7 +118,7 @@ export function PlayerSearchPage() {
                 </div>
               </div>
 
-              <div className="flex items-center space-x-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-3">
                 <Link
                   to={`/profile/${player.username}`}
                   className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-500 transition-colors"

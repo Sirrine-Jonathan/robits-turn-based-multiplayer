@@ -129,7 +129,7 @@ export function UserGamesList({ className = '' }: UserGamesListProps) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(game => 
         game.name.toLowerCase().includes(query) ||
-        game.players.some(p => p.user?.displayName?.toLowerCase().includes(query))
+        game.players.some(p => p.name?.toLowerCase().includes(query))
       );
     }
     

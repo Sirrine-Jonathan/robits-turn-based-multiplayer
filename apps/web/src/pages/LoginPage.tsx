@@ -4,10 +4,12 @@ import { useForm } from 'react-hook-form';
 import { LoginRequest } from '@robits/shared';
 import { useAuth } from '../contexts/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { Eye, EyeOff } from 'lucide-react';
 
 export function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { login } = useAuth();
   
   const { register, handleSubmit, formState: { errors } } = useForm<LoginRequest>();
@@ -87,14 +89,29 @@ export function LoginPage() {
                   Forgot password?
                 </Link>
               </div>
-              <input
-                {...register('password', { required: 'Password is required' })}
-                type="password"
-                className="input mt-1"
-                placeholder="Enter your password"
-              />
+              <div className="mt-1 relative">
+                <input
+                  {...register('password', { required: 'Password is required' })}
+                  type={showPassword ? 'text' : 'password'}
+                  className="input pr-10"
+                  placeholder="Enter your password"
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-300 focus:outline-none focus:text-gray-300"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
               {errors.password && (
-                <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+                <p id="password-error" className="mt-1 text-sm text-red-600">{errors.password.message}</p>
               )}
             </div>
           </div>

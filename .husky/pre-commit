@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+npm run build:client && cp -r apps/web/dist apps/api/dist/public && git add -f apps/web/dist
