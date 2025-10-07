@@ -12,11 +12,33 @@ interface ViewState {
   panY: number;
 }
 
+interface TouchState {
+  lastTouchDistance: number;
+  lastTouchCenter: { x: number; y: number };
+}
+
 export const GameBoard = memo(function GameBoard({ gameState, className = '' }: GameBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [viewState, setViewState] = useState<ViewState>({ zoom: 1, panX: 0, panY: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
+  const [touchState, setTouchState] = useState<TouchState>({ lastTouchDistance: 0, lastTouchCenter: { x: 0, y: 0 } });
+
+  const getTouchDistance = (touches: TouchList) => {
+    if (touches.length < 2) return 0;
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
+  const getTouchCenter = (touches: TouchList) => {
+    if (touches.length === 1) {
+      return { x: touches[0].clientX, y: touches[0].clientY };
+    }
+    const x = (touches[0].clientX + touches[1].clientX) / 2;
+    const y = (touches[0].clientY + touches[1].clientY) / 2;
+    return { x, y };
+  };
 
   const handleWheel = useCallback((e: WheelEvent) => {
     e.preventDefault();
@@ -51,22 +73,80 @@ export const GameBoard = memo(function GameBoard({ gameState, className = '' }: 
     setIsDragging(false);
   }, []);
 
+  // Touch handlers for mobile
+  const handleTouchStart = useCallback((e: TouchEvent) => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      // Single touch - start panning
+      setIsDragging(true);
+      setLastMousePos({ x: e.touches[0].clientX, y: e.touches[0].clientY });
+    } else if (e.touches.length === 2) {
+      // Two touches - start pinch zoom
+      setIsDragging(false);
+      const distance = getTouchDistance(e.touches);
+      const center = getTouchCenter(e.touches);
+      setTouchState({ lastTouchDistance: distance, lastTouchCenter: center });
+    }
+  }, []);
+
+  const handleTouchMove = useCallback((e: TouchEvent) => {
+    e.preventDefault();
+    if (e.touches.length === 1 && isDragging) {
+      // Single touch - pan
+      const deltaX = e.touches[0].clientX - lastMousePos.x;
+      const deltaY = e.touches[0].clientY - lastMousePos.y;
+      
+      setViewState(prev => ({
+        ...prev,
+        panX: prev.panX + deltaX,
+        panY: prev.panY + deltaY
+      }));
+      
+      setLastMousePos({ x: e.touches[0].clientX, y: e.touches[0].clientY });
+    } else if (e.touches.length === 2) {
+      // Two touches - pinch zoom
+      const distance = getTouchDistance(e.touches);
+      const center = getTouchCenter(e.touches);
+      
+      if (touchState.lastTouchDistance > 0) {
+        const zoomFactor = distance / touchState.lastTouchDistance;
+        setViewState(prev => ({
+          ...prev,
+          zoom: Math.max(0.5, Math.min(3, prev.zoom * zoomFactor))
+        }));
+      }
+      
+      setTouchState({ lastTouchDistance: distance, lastTouchCenter: center });
+    }
+  }, [isDragging, lastMousePos, touchState]);
+
+  const handleTouchEnd = useCallback(() => {
+    setIsDragging(false);
+    setTouchState({ lastTouchDistance: 0, lastTouchCenter: { x: 0, y: 0 } });
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     canvas.addEventListener('wheel', handleWheel);
     canvas.addEventListener('mousedown', handleMouseDown);
+    canvas.addEventListener('touchstart', handleTouchStart);
+    canvas.addEventListener('touchmove', handleTouchMove);
+    canvas.addEventListener('touchend', handleTouchEnd);
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
 
     return () => {
       canvas.removeEventListener('wheel', handleWheel);
       canvas.removeEventListener('mousedown', handleMouseDown);
+      canvas.removeEventListener('touchstart', handleTouchStart);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      canvas.removeEventListener('touchend', handleTouchEnd);
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [handleWheel, handleMouseDown, handleMouseMove, handleMouseUp]);
+  }, [handleWheel, handleMouseDown, handleMouseMove, handleMouseUp, handleTouchStart, handleTouchMove, handleTouchEnd]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
