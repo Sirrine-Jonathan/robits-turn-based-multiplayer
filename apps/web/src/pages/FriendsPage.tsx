@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Users, UserPlus, UserCheck, UserX, Search } from 'lucide-react';
-import { Avatar } from '../components/Avatar';
-import { friendsApi } from '../services/api';
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Users, UserPlus, UserCheck, UserX, Search } from "lucide-react";
+import { Avatar } from "../components/Avatar";
+import { friendsApi } from "../services/api";
 
 interface Friend {
   id: string;
@@ -32,7 +32,7 @@ interface FriendRequest {
 }
 
 export function FriendsPage() {
-  const [activeTab, setActiveTab] = useState<'friends' | 'requests'>('friends');
+  const [activeTab, setActiveTab] = useState<"friends" | "requests">("friends");
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +46,7 @@ export function FriendsPage() {
     try {
       const [friendsResponse, requestsResponse] = await Promise.all([
         friendsApi.getFriends(),
-        friendsApi.getFriendRequests()
+        friendsApi.getFriendRequests(),
       ]);
 
       if (friendsResponse.success) {
@@ -57,7 +57,7 @@ export function FriendsPage() {
         setFriendRequests(requestsResponse.data || []);
       }
     } catch (error) {
-      console.error('Failed to load friends data:', error);
+      console.error("Failed to load friends data:", error);
     } finally {
       setLoading(false);
     }
@@ -70,7 +70,7 @@ export function FriendsPage() {
         loadFriendsData(); // Reload to update both lists
       }
     } catch (error) {
-      console.error('Failed to accept friend request:', error);
+      console.error("Failed to accept friend request:", error);
     }
   };
 
@@ -78,10 +78,12 @@ export function FriendsPage() {
     try {
       const response = await friendsApi.declineFriendRequest(friendshipId);
       if (response.success) {
-        setFriendRequests(prev => prev.filter(req => req.id !== friendshipId));
+        setFriendRequests((prev) =>
+          prev.filter((req) => req.id !== friendshipId)
+        );
       }
     } catch (error) {
-      console.error('Failed to decline friend request:', error);
+      console.error("Failed to decline friend request:", error);
     }
   };
 
@@ -89,10 +91,12 @@ export function FriendsPage() {
     try {
       const response = await friendsApi.removeFriend(friendshipId);
       if (response.success) {
-        setFriends(prev => prev.filter(friend => friend.friendshipId !== friendshipId));
+        setFriends((prev) =>
+          prev.filter((friend) => friend.friendshipId !== friendshipId)
+        );
       }
     } catch (error) {
-      console.error('Failed to remove friend:', error);
+      console.error("Failed to remove friend:", error);
     }
   };
 
@@ -112,7 +116,7 @@ export function FriendsPage() {
             <Users className="w-8 h-8 text-blue-400" />
             <h1 className="text-2xl font-bold text-gray-100">Friends</h1>
           </div>
-          
+
           <Link
             to="/search"
             className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -125,21 +129,21 @@ export function FriendsPage() {
         {/* Tabs */}
         <div className="flex space-x-1 mb-6 bg-gray-700 rounded-lg p-1">
           <button
-            onClick={() => setActiveTab('friends')}
+            onClick={() => setActiveTab("friends")}
             className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'friends'
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-300 hover:text-white hover:bg-gray-600'
+              activeTab === "friends"
+                ? "bg-blue-600 text-white"
+                : "text-gray-300 hover:text-white hover:bg-gray-600"
             }`}
           >
             Friends ({friends.length})
           </button>
           <button
-            onClick={() => setActiveTab('requests')}
+            onClick={() => setActiveTab("requests")}
             className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'requests'
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-300 hover:text-white hover:bg-gray-600'
+              activeTab === "requests"
+                ? "bg-blue-600 text-white"
+                : "text-gray-300 hover:text-white hover:bg-gray-600"
             }`}
           >
             Requests ({friendRequests.length})
@@ -147,13 +151,18 @@ export function FriendsPage() {
         </div>
 
         {/* Friends Tab */}
-        {activeTab === 'friends' && (
+        {activeTab === "friends" && (
           <div className="space-y-4">
             {friends.length === 0 ? (
               <div className="text-center py-12">
                 <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-gray-100 mb-2">No Friends Yet</h3>
-                <p className="text-gray-400 mb-4">Start building your network by finding and adding other players!</p>
+                <h3 className="text-xl font-semibold text-gray-100 mb-2">
+                  No Friends Yet
+                </h3>
+                <p className="text-gray-400 mb-4">
+                  Start building your network by finding and adding other
+                  players!
+                </p>
                 <Link
                   to="/search"
                   className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -166,10 +175,13 @@ export function FriendsPage() {
               friends.map((friend) => (
                 <div
                   key={friend.id}
-                  className="flex items-center justify-between p-4 bg-gray-700 rounded-lg"
+                  className="flex flex-col md:flex-row items-center justify-between p-4 bg-gray-700 rounded-lg"
                 >
-                  <div className="flex items-center space-x-4">
-                    <Avatar displayName={friend.displayName} avatarUrl={friend.avatarUrl} />
+                  <div className="flex items-center space-x-4 mb-4 md:mb-0">
+                    <Avatar
+                      displayName={friend.displayName}
+                      avatarUrl={friend.avatarUrl}
+                    />
                     <div>
                       <Link
                         to={`/profile/${friend.username}`}
@@ -203,13 +215,17 @@ export function FriendsPage() {
         )}
 
         {/* Friend Requests Tab */}
-        {activeTab === 'requests' && (
+        {activeTab === "requests" && (
           <div className="space-y-4">
             {friendRequests.length === 0 ? (
               <div className="text-center py-12">
                 <UserPlus className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-gray-100 mb-2">No Friend Requests</h3>
-                <p className="text-gray-400">You don't have any pending friend requests.</p>
+                <h3 className="text-xl font-semibold text-gray-100 mb-2">
+                  No Friend Requests
+                </h3>
+                <p className="text-gray-400">
+                  You don't have any pending friend requests.
+                </p>
               </div>
             ) : (
               friendRequests.map((request) => (
@@ -218,9 +234,9 @@ export function FriendsPage() {
                   className="flex items-center justify-between p-4 bg-gray-700 rounded-lg"
                 >
                   <div className="flex items-center space-x-4">
-                    <Avatar 
-                      displayName={request.requester.displayName} 
-                      avatarUrl={request.requester.avatarUrl} 
+                    <Avatar
+                      displayName={request.requester.displayName}
+                      avatarUrl={request.requester.avatarUrl}
                     />
                     <div>
                       <Link
@@ -229,7 +245,9 @@ export function FriendsPage() {
                       >
                         {request.requester.displayName}
                       </Link>
-                      <p className="text-gray-400">@{request.requester.username}</p>
+                      <p className="text-gray-400">
+                        @{request.requester.username}
+                      </p>
                       <p className="text-sm text-gray-500">
                         Sent {new Date(request.createdAt).toLocaleDateString()}
                       </p>
