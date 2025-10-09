@@ -9,13 +9,13 @@ export enum Direction {
   North = 0,
   East = 1,
   South = 2,
-  West = 3
+  West = 3,
 }
 
 export enum CommandType {
-  MoveForward = 'move_forward',
-  TurnLeft = 'turn_left',
-  TurnRight = 'turn_right'
+  MoveForward = "move_forward",
+  TurnLeft = "turn_left",
+  TurnRight = "turn_right",
 }
 
 export interface Command {
@@ -32,12 +32,12 @@ export interface Robot {
 }
 
 export enum GameElementType {
-  ConveyorBelt = 'conveyor_belt',
-  PushWall = 'push_wall',
-  PitTrap = 'pit_trap',
-  LaserBarrier = 'laser_barrier',
-  CoinSpawner = 'coin_spawner',
-  RotationTile = 'rotation_tile'
+  ConveyorBelt = "conveyor_belt",
+  PushWall = "push_wall",
+  PitTrap = "pit_trap",
+  LaserBarrier = "laser_barrier",
+  CoinSpawner = "coin_spawner",
+  RotationTile = "rotation_tile",
 }
 
 export interface ConveyorBelt {
@@ -86,21 +86,21 @@ export interface Board {
 }
 
 export enum GameMode {
-  RealTime = 'realtime',
-  TurnBased = 'turnbased'
+  RealTime = "realtime",
+  TurnBased = "turnbased",
 }
 
 export enum GameStatus {
-  Lobby = 'lobby',
-  Programming = 'programming',
-  Execution = 'execution',
-  Ended = 'ended'
+  Lobby = "lobby",
+  Programming = "programming",
+  Execution = "execution",
+  Ended = "ended",
 }
 
 export enum GameVisibility {
-  Private = 'private',
-  Public = 'public',
-  OpenInvite = 'open_invite'
+  Private = "private",
+  Public = "public",
+  OpenInvite = "open_invite",
 }
 
 export interface GameConfig {
@@ -218,13 +218,13 @@ export const GAME_CONSTANTS = {
   MIN_PLAYERS: 2,
   ANIMATION_DURATION: 400,
   STEP_DELAY: 800,
-  
+
   DEFAULT_TURN_TIME_LIMIT: 1,
   TURN_TIME_PRESETS: [1, 24, 72, 168],
-  
+
   BOARD_SIZE_OPTIONS: [15, 20, 25, 30],
   DEFAULT_BOARD_SIZE: 25,
-  
+
   WALL_DENSITY_OPTIONS: [1, 2, 3, 4],
   COIN_DENSITY_OPTIONS: [2, 3, 4, 5],
   DEFAULT_WALL_DENSITY: 2,
@@ -233,17 +233,25 @@ export const GAME_CONSTANTS = {
 
 export const COLORS = {
   PLAYERS: [
-    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
-    '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9'
+    "#FF6B6B",
+    "#4ECDC4",
+    "#45B7D1",
+    "#96CEB4",
+    "#FFEAA7",
+    "#DDA0DD",
+    "#98D8C8",
+    "#F7DC6F",
+    "#BB8FCE",
+    "#85C1E9",
   ],
   BOARD: {
-    BACKGROUND: '#2C3E50',
-    GRID: '#34495E',
-    SAFE_ZONE: '#27AE60',
-    VICTORY_ZONE: '#E74C3C',
-    COIN: '#F1C40F',
-    WALL: '#7F8C8D'
-  }
+    BACKGROUND: "#2C3E50",
+    GRID: "#34495E",
+    SAFE_ZONE: "#27AE60",
+    VICTORY_ZONE: "#27AE60",
+    COIN: "#F1C40F",
+    WALL: "#7F8C8D",
+  },
 };
 
 // Utility classes
@@ -256,8 +264,14 @@ export class PositionUtils {
     return this.distance(a, b) === 1;
   }
 
-  static isValid(pos: Position, boardWidth: number, boardHeight: number): boolean {
-    return pos.x >= 0 && pos.x < boardWidth && pos.y >= 0 && pos.y < boardHeight;
+  static isValid(
+    pos: Position,
+    boardWidth: number,
+    boardHeight: number
+  ): boolean {
+    return (
+      pos.x >= 0 && pos.x < boardWidth && pos.y >= 0 && pos.y < boardHeight
+    );
   }
 
   static equals(a: Position, b: Position): boolean {
@@ -268,10 +282,14 @@ export class PositionUtils {
 export class DirectionUtils {
   static getMovementDelta(direction: Direction): Position {
     switch (direction) {
-      case Direction.North: return { x: 0, y: -1 };
-      case Direction.East: return { x: 1, y: 0 };
-      case Direction.South: return { x: 0, y: 1 };
-      case Direction.West: return { x: -1, y: 0 };
+      case Direction.North:
+        return { x: 0, y: -1 };
+      case Direction.East:
+        return { x: 1, y: 0 };
+      case Direction.South:
+        return { x: 0, y: 1 };
+      case Direction.West:
+        return { x: -1, y: 0 };
     }
   }
 
@@ -284,7 +302,7 @@ export class DirectionUtils {
   }
 
   static toString(direction: Direction): string {
-    return ['North', 'East', 'South', 'West'][direction];
+    return ["North", "East", "South", "West"][direction];
   }
 }
 
@@ -294,26 +312,33 @@ export class ValidationUtils {
   }
 
   static validateUsername(username: string): boolean {
-    return username.length >= 3 && username.length <= 20 && /^[a-zA-Z0-9_-]+$/.test(username);
+    return (
+      username.length >= 3 &&
+      username.length <= 20 &&
+      /^[a-zA-Z0-9_-]+$/.test(username)
+    );
   }
 
-  static validatePassword(password: string): { valid: boolean; errors: string[] } {
+  static validatePassword(password: string): {
+    valid: boolean;
+    errors: string[];
+  } {
     const errors: string[] = [];
 
     if (password.length < 8) {
-      errors.push('Password must be at least 8 characters long');
+      errors.push("Password must be at least 8 characters long");
     }
 
     if (!/[A-Z]/.test(password)) {
-      errors.push('Password must contain at least one uppercase letter');
+      errors.push("Password must contain at least one uppercase letter");
     }
 
     if (!/[a-z]/.test(password)) {
-      errors.push('Password must contain at least one lowercase letter');
+      errors.push("Password must contain at least one lowercase letter");
     }
 
     if (!/\d/.test(password)) {
-      errors.push('Password must contain at least one number');
+      errors.push("Password must contain at least one number");
     }
 
     return { valid: errors.length === 0, errors };
@@ -326,8 +351,10 @@ export class ValidationUtils {
 
 export class GameUtils {
   static generateGameId(): string {
-    return Math.random().toString(36).substring(2, 15) + 
-           Math.random().toString(36).substring(2, 15);
+    return (
+      Math.random().toString(36).substring(2, 15) +
+      Math.random().toString(36).substring(2, 15)
+    );
   }
 
   static generateCommandId(): string {
@@ -343,20 +370,20 @@ export class DateUtils {
     const diffHours = Math.floor(diffMinutes / 60);
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffMinutes < 1) return 'just now';
+    if (diffMinutes < 1) return "just now";
     if (diffMinutes < 60) return `${diffMinutes}m ago`;
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays < 7) return `${diffDays}d ago`;
-    
+
     return date.toLocaleDateString();
   }
 
   static formatTimeRemaining(deadline: Date): string {
     const now = new Date();
     const diffMs = deadline.getTime() - now.getTime();
-    
-    if (diffMs <= 0) return 'Expired';
-    
+
+    if (diffMs <= 0) return "Expired";
+
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMinutes / 60);
     const diffDays = Math.floor(diffHours / 24);

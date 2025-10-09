@@ -1,4 +1,4 @@
-import { VALIDATION_RULES } from './constants';
+import { VALIDATION_RULES } from "./constants";
 
 export class ValidationUtils {
   static validateEmail(email: string): boolean {
@@ -13,32 +13,39 @@ export class ValidationUtils {
     );
   }
 
-  static validatePassword(password: string): { valid: boolean; errors: string[] } {
+  static validatePassword(password: string): {
+    valid: boolean;
+    errors: string[];
+  } {
     const errors: string[] = [];
     const rules = VALIDATION_RULES.PASSWORD;
 
     if (password.length < rules.MIN_LENGTH) {
-      errors.push(`Password must be at least ${rules.MIN_LENGTH} characters long`);
+      errors.push(
+        `Password must be at least ${rules.MIN_LENGTH} characters long`
+      );
     }
 
     if (password.length > rules.MAX_LENGTH) {
-      errors.push(`Password must be no more than ${rules.MAX_LENGTH} characters long`);
+      errors.push(
+        `Password must be no more than ${rules.MAX_LENGTH} characters long`
+      );
     }
 
     if (rules.REQUIRE_UPPERCASE && !/[A-Z]/.test(password)) {
-      errors.push('Password must contain at least one uppercase letter');
+      errors.push("Password must contain at least one uppercase letter");
     }
 
     if (rules.REQUIRE_LOWERCASE && !/[a-z]/.test(password)) {
-      errors.push('Password must contain at least one lowercase letter');
+      errors.push("Password must contain at least one lowercase letter");
     }
 
     if (rules.REQUIRE_NUMBER && !/\d/.test(password)) {
-      errors.push('Password must contain at least one number');
+      errors.push("Password must contain at least one number");
     }
 
     if (rules.REQUIRE_SPECIAL && !/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
-      errors.push('Password must contain at least one special character');
+      errors.push("Password must contain at least one special character");
     }
 
     return { valid: errors.length === 0, errors };
@@ -67,20 +74,20 @@ export class DateUtils {
     const diffHours = Math.floor(diffMinutes / 60);
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffMinutes < 1) return 'just now';
+    if (diffMinutes < 1) return "just now";
     if (diffMinutes < 60) return `${diffMinutes}m ago`;
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays < 7) return `${diffDays}d ago`;
-    
+
     return date.toLocaleDateString();
   }
 
   static formatTimeRemaining(deadline: Date): string {
     const now = new Date();
     const diffMs = deadline.getTime() - now.getTime();
-    
-    if (diffMs <= 0) return 'Expired';
-    
+
+    if (diffMs <= 0) return "Expired";
+
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMinutes / 60);
     const diffDays = Math.floor(diffHours / 24);
@@ -97,16 +104,25 @@ export class DateUtils {
 
 export class GameUtils {
   static generateGameId(): string {
-    return Math.random().toString(36).substring(2, 15) + 
-           Math.random().toString(36).substring(2, 15);
+    return (
+      Math.random().toString(36).substring(2, 15) +
+      Math.random().toString(36).substring(2, 15)
+    );
   }
 
   static generateCommandId(): string {
     return Math.random().toString(36).substring(2, 15);
   }
 
-  static calculateBoardElements(boardSize: number, playerCount: number, density: number): number {
-    return Math.max(1, Math.floor((boardSize * boardSize * density) / (playerCount * 100)));
+  static calculateBoardElements(
+    boardSize: number,
+    playerCount: number,
+    density: number
+  ): number {
+    return Math.max(
+      1,
+      Math.floor((boardSize * boardSize * density) / (playerCount * 100))
+    );
   }
 
   static isValidBoardSize(size: number): boolean {
@@ -116,12 +132,12 @@ export class GameUtils {
   static getDefaultGameConfig() {
     return {
       boardSize: 25,
-      wallDensity: 2,
+      wallDensity: 5,
       coinDensity: 2,
       turnTimeLimit: 24,
       maxPlayers: 10,
-      mode: 'turnbased' as const,
-      visibility: 'private' as const
+      mode: "turnbased" as const,
+      visibility: "private" as const,
     };
   }
 }
@@ -147,7 +163,7 @@ export class ArrayUtils {
 
 export class StringUtils {
   static truncate(str: string, length: number): string {
-    return str.length > length ? str.substring(0, length) + '...' : str;
+    return str.length > length ? str.substring(0, length) + "..." : str;
   }
 
   static capitalize(str: string): string {
@@ -157,9 +173,9 @@ export class StringUtils {
   static slugify(str: string): string {
     return str
       .toLowerCase()
-      .replace(/[^a-z0-9 -]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
+      .replace(/[^a-z0-9 -]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
       .trim();
   }
 }
