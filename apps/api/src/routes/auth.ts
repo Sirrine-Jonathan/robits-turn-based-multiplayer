@@ -153,7 +153,12 @@ router.post(
         });
       }
 
-      console.log("[PW] Compare: ", { password, hash: user.passwordHash });
+      const hashAgain = await bcrypt.hash(password, 12);
+      console.log("[PW] Compare: ", {
+        password,
+        hash: user.passwordHash,
+        hashAgain,
+      });
       const isValidPassword = await bcrypt.compare(password, user.passwordHash);
       console.log("🔑 Password check:", { isValid: isValidPassword });
 
