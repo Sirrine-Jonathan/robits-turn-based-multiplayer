@@ -1,5 +1,7 @@
 # Robits Persistent
 
+> **Superseded / shut down (2026-12-14):** This was the older Robits implementation, formerly auto-deployed from main to Heroku app robits-multiplayer-game. The live game is https://robits.fun, built from Sirrine-Jonathan/robits-neon-tactical and hosted on Netlify (Vite SPA + Netlify Functions + Neon Postgres). The Heroku dyno was scaled to zero to avoid confusion and save the Basic dyno cost. Do not deploy new work here; use robits-neon-tactical.
+
 A turn-based multiplayer robot programming game with persistent state, user authentication, social features, and PWA capabilities.
 
 ## Features
